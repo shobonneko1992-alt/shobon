@@ -7,559 +7,320 @@
 
 <!-- PWA -->
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#2a2a2a">
+<meta name="theme-color" content="#eceef0">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="座席">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    width: 100%; height: 100%;
-    overflow: auto;
-    background: #f0ede8;
-    font-family: 'Hiragino Sans', 'Meiryo', sans-serif;
-    
+  :root {
+    --bg:#eceef0; --surface:#fff; --fill:#f3f4f5; --line:#d5d9dd;
+    --ink:#1f282e; --sub:#5b666e; --danger:#a8322d; --day:#b4453f;
+    --r-s:6px; --r-m:10px; --r-l:16px;
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px;
   }
-  #app {
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-    height: 100dvh; /* スマホのアドレスバーで下端が隠れないように */
-    padding: 10px 12px calc(46px + env(safe-area-inset-bottom));
-    box-sizing: border-box;
-  }
+  body[data-day="1"]{--day:#94600f} body[data-day="2"]{--day:#2f7347}
+  body[data-day="3"]{--day:#2b6594} body[data-day="4"]{--day:#7a5640}
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { width:100%; height:100%; overflow:auto; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","BIZ UDPGothic","Noto Sans JP","Meiryo",sans-serif;
+    font-variant-numeric:tabular-nums; }
+  button,select,input,textarea { font-family:inherit; color:inherit; }
+  button { cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+    transition:background-color .12s, border-color .12s, color .12s, opacity .12s, filter .12s; }
+  button:active:not(:disabled) { filter:brightness(.9); }
+  :focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .ic { width:20px; height:20px; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
 
-  /* 曜日タブ */
-  .day-tabs {
-    flex-shrink: 0;
-    display: flex;
-    gap: 4px;
-  }
-  .day-tab {
-    flex: 1;
-    padding: 7px 0;
-    text-align: center;
-    font-size: 13px;
-    font-weight: 700;
-    border-radius: 7px 7px 0 0;
-    border: none;
-    cursor: pointer;
-    font-family: inherit;
-    background: #ddd8d0;
-    color: #999;
-    letter-spacing: 0.05em;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .day-tab.active { color: #fff; }
-  .day-tab[data-day="0"].active { background: #d95050; }
-  .day-tab[data-day="1"].active { background: #d08020; }
-  .day-tab[data-day="2"].active { background: #3a9050; }
-  .day-tab[data-day="3"].active { background: #2a70b8; }
-  .day-tab[data-day="4"].active { background: #7040b8; }
+  #app { display:flex; flex-direction:column; height:100vh; height:100dvh; gap:var(--s2);
+    padding:var(--s2) var(--s3) calc(52px + env(safe-area-inset-bottom)); }
 
-  /* AM/PMタブ */
-  .ampm-tabs {
-    flex-shrink: 0;
-    display: flex;
-    margin-bottom: 8px;
-    border: 1px solid #ddd;
-    border-top: none;
-    overflow: auto;
-  }
-  .ampm-tab {
-    flex: 1;
-    padding: 5px 0;
-    text-align: center;
-    font-size: 12px;
-    font-weight: 600;
-    border: none;
-    cursor: pointer;
-    font-family: inherit;
-    background: #e8e4de;
-    color: #aaa;
-    letter-spacing: 0.08em;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .ampm-tab.active { color: #fff; }
-  .ampm-tab.active.day0 { background: #d95050; }
-  .ampm-tab.active.day1 { background: #d08020; }
-  .ampm-tab.active.day2 { background: #3a9050; }
-  .ampm-tab.active.day3 { background: #2a70b8; }
-  .ampm-tab.active.day4 { background: #7040b8; }
+  /* 曜日と午前・午後：ファイルの見出しタブ */
+  .day-tabs { display:flex; gap:var(--s1); flex-shrink:0; margin-bottom:calc(var(--s2) * -1); }
+  .day-tab { flex:1; height:40px; border:0; border-radius:var(--r-m) var(--r-m) 0 0; background:transparent; color:var(--sub); font-size:15px; font-weight:600; }
+  .day-tab.active { background:var(--day); color:#fff; }
+  .ampm-tabs { display:flex; gap:var(--s1); flex-shrink:0; padding:var(--s1); background:var(--surface); border-top:3px solid var(--day); border-radius:0 0 var(--r-m) var(--r-m); }
+  .ampm-tab { flex:1; height:32px; border:0; border-radius:var(--r-s); background:transparent; color:var(--sub); font-size:13px; font-weight:600; }
+  .ampm-tab.active { background:var(--fill); color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--day); }
 
-  /* ツールバー */
-  .toolbar {
-    flex-shrink: 0;
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    margin-bottom: 8px;
-    flex-wrap: wrap;
-  }
-  .palette { display: flex; gap: 5px; align-items: center; }
-  .palette-label { font-size: 11px; color: #888; }
-  .color-btn {
-    width: 22px; height: 22px; border-radius: 50%;
-    border: 2px solid transparent;
-    cursor: pointer; padding: 0;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .color-btn.active { border-color: #333; transform: scale(1.2); }
-  .legend { display: flex; gap: 10px; align-items: center; font-size: 10px; color: #888; }
-  .legend-dot {
-    width: 10px; height: 10px; border-radius: 2px;
-    display: inline-block; margin-right: 3px;
-    border: 1px solid rgba(0,0,0,0.1); vertical-align: middle;
-  }
-  /* 色ごとの席数表示（色指定の下）：既存の凡例の1.5倍サイズ */
-  #color-usage-summary { font-size: 15px; gap: 15px; }
-  #color-usage-summary .legend-dot { width: 15px; height: 15px; margin-right: 4px; }
-  .btn-group { display: flex; gap: 6px; margin-left: auto; }
-  .save-btn {
-    padding: 5px 12px; background: #2a7a2a; color: #fff;
-    border: none; border-radius: 4px; font-size: 11px;
-    cursor: pointer; font-family: inherit;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .reset-btn {
-    padding: 5px 12px; background: #2a2a2a; color: #fff;
-    border: none; border-radius: 4px; font-size: 11px;
-    cursor: pointer; font-family: inherit;
-    -webkit-tap-highlight-color: transparent;
-  }
+  .toolbar { display:flex; align-items:center; justify-content:space-between; gap:var(--s2); flex-shrink:0; flex-wrap:wrap; }
+  .palette { display:flex; gap:var(--s2); }
+  .color-btn { width:32px; height:32px; border-radius:50%; border:1px solid rgba(0,0,0,.18); font-size:12px; font-weight:700; }
+  .color-btn.active { box-shadow:0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
+  .btn-group { display:flex; gap:var(--s1); margin-left:auto; }
+  .tool-btn { width:36px; height:36px; display:grid; place-items:center; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-m); }
+  #undo-btn:disabled, #redo-btn:disabled { opacity:.35; cursor:default; }
 
-  /* ボード */
-  #board {
-    flex: 1;
-    background: #fff;
-    border: 2px solid #ddd;
-    border-radius: 0 0 10px 10px;
-    position: relative;
-    overflow: auto;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-    background-image: radial-gradient(circle, #e0e0e0 1px, transparent 1px);
-    background-size: 24px 24px;
-    
-  }
-  .board-label {
-    position: absolute; bottom: 8px; right: 12px;
-    font-size: 11px; color: #ddd; letter-spacing: 0.08em;
-    pointer-events: none; font-weight: 600;
-  }
+  .summary { display:flex; justify-content:space-between; align-items:center; gap:var(--s2); flex-shrink:0; min-height:20px; font-size:13px; color:var(--sub); }
+  #color-usage-summary { display:flex; flex-wrap:wrap; gap:var(--s3); }
+  #color-usage-summary > span { display:inline-flex; align-items:center; gap:var(--s1); line-height:1; }
+  .legend-dot { width:12px; height:12px; border-radius:50%; border:1px solid rgba(0,0,0,.2); }
+  #rgb-total { font-size:15px; font-weight:700; color:var(--ink); white-space:nowrap; margin-left:auto; }
 
-  /* 座席 */
-  .seat {
-    position: absolute;
-    width: 48px; height: 40px;
-    border-radius: 6px;
-    display: flex; align-items: center; justify-content: center;
-    cursor: grab;
-    user-select: none; -webkit-user-select: none;
-    
-    box-shadow: 0 1px 4px rgba(0,0,0,0.10);
-    border: 1.5px solid rgba(0,0,0,0.12);
-  }
-  .seat.dragging {
-    box-shadow: 0 6px 18px rgba(0,0,0,0.22);
-    z-index: 999; opacity: 0.92;
-  }
-  .seat-num {
-    position: absolute; top: 2px; right: 4px;
-    font-size: 8px; font-weight: bold; color: rgba(0,0,0,0.22);
-  }
-  .seat-name {
-    font-size: var(--seat-font, 13px); max-width: 44px;
-    overflow: hidden; text-overflow: ellipsis;
-    white-space: nowrap; text-align: center; font-weight: 500;
-  }
-  .seat-name.empty { color: rgba(0,0,0,0.22); font-weight: 400; font-size: 10px; }
-  .name-input {
-    width: 44px; font-size: 11px; text-align: center;
-    border: 1px solid #888; border-radius: 3px;
-    padding: 2px; outline: none;
-    font-family: inherit; background: rgba(255,255,255,0.9);
-  }
+  /* 床面と名札 */
+  #board { flex:1; position:relative; overflow:auto; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-m); }
+  .board-label { position:absolute; bottom:var(--s2); right:var(--s3); font-size:12px; font-weight:600; color:var(--sub); opacity:.6; pointer-events:none; }
+  .seat { position:absolute; width:var(--seat-w,48px); height:var(--seat-h,40px); display:flex; align-items:center; justify-content:center; cursor:grab;
+    user-select:none; -webkit-user-select:none; border-radius:var(--r-s);
+    border:1px solid rgba(0,0,0,.14); }
+  .seat[data-color="blue"]{--edge:#4c80b4} .seat[data-color="pink"]{--edge:#bd5c79}
+  .seat[data-color="green"]{--edge:#4d9268} .seat[data-color="yellow"]{--edge:#a98f1e}
+  .seat.dragging { z-index:999; box-shadow:0 6px 16px rgba(0,0,0,.2); }
+  .seat-name { font-size:var(--seat-font,13px); max-width:calc(var(--seat-w,48px) - 4px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; font-weight:600; }
+  .seat-name.empty { font-weight:400; font-size:10px; }
+  .name-input { width:44px; font-size:11px; text-align:center; border:1px solid var(--ink); border-radius:4px; padding:2px; background:var(--surface); }
 
-  /* メモパネル */
-  #memo-handle {
-    position: fixed;
-    bottom: 0; left: 0; right: 0;
-    height: 36px;
-    display: flex; align-items: center; justify-content: center;
-    background: #e8e4de;
-    border-top: 2px solid #ccc;
-    border-radius: 14px 14px 0 0;
-    cursor: pointer;
-    z-index: 1000;
-    -webkit-tap-highlight-color: transparent;
-    user-select: none;
-  }
-  #memo-handle .handle-bar {
-    width: 36px; height: 4px;
-    background: #bbb; border-radius: 2px; margin-right: 8px;
-  }
-  #memo-handle .handle-label {
-    font-size: 12px; color: #888; letter-spacing: 0.05em;
-  }
-  #memo-panel {
-    position: fixed;
-    bottom: -100%;
-    left: 0; right: 0;
-    height: 55vh;
-    background: #faf9f6;
-    border-top: 2px solid #ccc;
-    border-radius: 16px 16px 0 0;
-    z-index: 999;
-    display: flex; flex-direction: column;
-    transition: bottom 0.35s cubic-bezier(0.32, 0.72, 0, 1);
-    box-shadow: 0 -4px 20px rgba(0,0,0,0.12);
-  }
-  #memo-panel.open { bottom: 0; }
-  #memo-panel-header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 12px 16px 8px;
-    flex-shrink: 0;
-  }
-  #memo-panel-title {
-    font-size: 13px; font-weight: 700; color: #444; letter-spacing: 0.05em;
-  }
-  #memo-close {
-    font-size: 20px; color: #aaa; cursor: pointer; line-height: 1;
-    padding: 0 4px;
-    -webkit-tap-highlight-color: transparent;
-  }
-  #memo-textarea {
-    flex: 1;
-    margin: 0 12px 12px;
-    padding: 10px 12px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    font-size: 14px;
-    font-family: inherit;
-    resize: none;
-    outline: none;
-    background: #fff;
-    color: #333;
-    line-height: 1.6;
-    touch-action: auto;
-  }
-  #memo-overlay {
-    display: none;
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,0.2);
-    z-index: 998;
-  }
-  #memo-overlay.show { display: block; }
-  #toast {
-    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
-    background: #2a2a2a; color: #fff; padding: 8px 20px;
-    border-radius: 20px; font-size: 13px;
-    opacity: 0; pointer-events: none;
-    transition: opacity 0.3s;
-    z-index: 9999;
-  }
-  #toast.show { opacity: 1; }
+  .hint { display:flex; justify-content:center; flex-wrap:wrap; column-gap:var(--s3); flex-shrink:0; font-size:11px; color:var(--sub); }
 
-  .hint {
-    flex-shrink: 0;
-    margin-top: 5px; font-size: 10px; color: #bbb; text-align: center;
-    white-space: nowrap; overflow: hidden;
-  }
+  /* メモ */
+  #memo-handle { position:fixed; left:0; right:0; bottom:0; z-index:1000; height:calc(44px + env(safe-area-inset-bottom)); padding-bottom:env(safe-area-inset-bottom);
+    display:flex; align-items:center; justify-content:center; gap:var(--s2); background:var(--surface); border-top:1px solid var(--line); cursor:pointer; user-select:none; font-size:13px; font-weight:600; }
+  #memo-panel { position:fixed; left:0; right:0; bottom:-100%; height:55vh; z-index:999; display:flex; flex-direction:column; background:var(--surface);
+    border-radius:var(--r-l) var(--r-l) 0 0; box-shadow:0 -4px 20px rgba(0,0,0,.12); transition:bottom .24s ease-out; }
+  #memo-panel.open { bottom:0; z-index:1001; }
+  #memo-panel-header { display:flex; align-items:center; flex-wrap:wrap; gap:var(--s2); padding:var(--s2) var(--s3); flex-shrink:0; }
+  #memo-panel-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; font-weight:700; }
+  .memo-actions { order:3; width:100%; display:flex; align-items:center; gap:var(--s2); }
+  #memo-saved-label { font-size:11px; color:var(--sub); margin-right:auto; }
+  .icon-close { width:32px; height:32px; display:grid; place-items:center; background:none; border:0; color:var(--sub); cursor:pointer; flex-shrink:0; }
+  #memo-folder-bar { display:flex; gap:var(--s2); margin:0 var(--s3) var(--s2); flex-shrink:0; }
+  #memo-folder-chips { flex:1; min-width:0; display:flex; gap:var(--s2); overflow-x:auto; scrollbar-width:none; }
+  #memo-folder-chips::-webkit-scrollbar { display:none; }
+  #memo-folder-tools { display:flex; flex-shrink:0; }
+  .memo-chip { flex-shrink:0; height:32px; padding:0 var(--s3); border:1px solid var(--line); border-radius:var(--r-s); background:var(--surface); color:var(--sub); font-size:12px; font-weight:600; white-space:nowrap; }
+  .memo-chip.active { background:var(--ink); border-color:var(--ink); color:#fff; }
+  .memo-chip.open::after, .memo-chip.closed::after { content:""; display:inline-block; width:5px; height:5px; margin-left:var(--s2); border:solid currentColor; border-width:0 1.5px 1.5px 0; vertical-align:2px; transform:rotate(45deg); }
+  .memo-chip.closed::after { transform:rotate(-45deg); }
+  .memo-chip.add { border-style:dashed; }
+  #memo-textarea { flex:1; margin:0 var(--s3) var(--s3); padding:var(--s3); border:1px solid var(--line); border-radius:var(--r-m); font-size:16px; line-height:1.7; resize:none; touch-action:auto; }
+  #memo-overlay { display:none; position:fixed; inset:0; background:rgba(20,28,34,.35); z-index:998; }
+  #memo-overlay.show { display:block; }
 
+  /* ボタンとスイッチ */
+  .btn { min-height:40px; padding:0 var(--s3); display:inline-flex; align-items:center; justify-content:center; gap:var(--s2); border:1px solid var(--line); border-radius:var(--r-m); background:var(--surface); font-size:13px; font-weight:700; }
+  .btn.primary { background:var(--ink); border-color:var(--ink); color:#fff; }
+  .btn.danger { color:var(--danger); border-color:var(--danger); }
+  .btn.block { width:100%; }
+  .row { display:flex; gap:var(--s2); align-items:center; }
+  .row > .btn.grow { flex:1; }
+  .switch { min-height:40px; display:inline-flex; align-items:center; gap:var(--s2); border:0; background:none; font-size:12px; font-weight:600; white-space:nowrap; }
+  .switch .as-text { font-size:11px; color:var(--sub); min-width:2em; text-align:left; }
+  .switch .as-pill { position:relative; width:36px; height:20px; border-radius:10px; background:#8b959d; transition:background-color .15s; }
+  .switch .as-knob { position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:#fff; transition:transform .15s; }
+  .switch[aria-checked="true"] .as-pill { background:var(--ink); }
+  .switch[aria-checked="true"] .as-knob { transform:translateX(16px); }
+
+  /* メニュー */
+  #settings-overlay { position:fixed; inset:0; background:rgba(20,28,34,.4); z-index:1100; opacity:0; visibility:hidden; transition:opacity .2s, visibility .2s; }
+  #settings-overlay.open { opacity:1; visibility:visible; }
+  #settings-panel { position:fixed; top:0; right:0; bottom:0; width:min(84%,300px); z-index:1101; overflow-y:auto; background:var(--surface);
+    padding:var(--s3) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom)); transform:translateX(105%); visibility:hidden; transition:transform .22s ease-out, visibility .22s; }
+  #settings-panel.open { transform:none; visibility:visible; box-shadow:-8px 0 24px rgba(0,0,0,.14); }
+  .panel-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--s3); font-size:15px; font-weight:700; }
+  .note { font-size:12px; line-height:1.7; color:var(--sub); }
+  #last-saved-label { margin-top:var(--s1); }
+  .block-row { border-top:1px solid var(--line); margin-top:var(--s3); padding-top:var(--s3); font-size:13px; font-weight:600; }
+  #font-slider, #size-slider { flex:1; min-width:0; accent-color:var(--ink); }
+  .settings-accordion-btn { width:100%; min-height:48px; display:flex; align-items:center; gap:var(--s3); background:none; border:0; border-top:1px solid var(--line); font-size:13px; font-weight:600; text-align:left; }
+  .settings-accordion-btn .label { flex:1; }
+  .settings-accordion-btn [id$="-arrow"] { display:flex; color:var(--sub); transition:transform .2s; }
+  .acc { display:none; padding:0 0 var(--s4); }
+  .acc > * + * { margin-top:var(--s2); }
+  .field { display:block; font-size:12px; font-weight:600; color:var(--sub); }
+  select { width:100%; min-width:0; min-height:40px; padding:0 var(--s2); font-size:13px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--surface); }
+  #seat-count-label { min-width:32px; text-align:center; font-size:18px; font-weight:700; }
+  #seat-minus,#seat-plus { width:40px; padding:0; font-size:18px; }
+
+  /* ダイアログ */
+  .scrim { display:none; position:fixed; inset:0; background:rgba(20,28,34,.5); z-index:1500; }
+  .modal { display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:88%; max-width:340px; padding:var(--s4); background:var(--surface); border-radius:var(--r-l); box-shadow:0 12px 32px rgba(0,0,0,.2); z-index:1501; }
+  .modal .panel-head { margin-bottom:var(--s2); }
+  .modal .note { margin-bottom:var(--s3); }
+  .modal textarea { width:100%; height:80px; margin-bottom:var(--s2); padding:var(--s2); font-size:12px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--fill); resize:none; }
+  .modal .btn.block + .btn.block { margin-top:var(--s2); }
+  #send-code-overlay,#recv-code-overlay { z-index:1600; }
+  #send-code-modal,#recv-code-modal { z-index:1601; }
+  #fset-overlay,#dlg-overlay { z-index:2000; }
+  #fset-box,#dlg-box { z-index:2001; top:40%; }
+  #generated-code { margin:var(--s3) 0; padding:var(--s3) 0; text-align:center; font-size:36px; font-weight:700; letter-spacing:.15em; background:var(--fill); border-radius:var(--r-m); }
+  #input-code,#dlg-input { width:100%; height:48px; margin-bottom:var(--s3); border:1px solid var(--line); border-radius:var(--r-m); }
+  #input-code { font-size:26px; font-weight:700; letter-spacing:.2em; text-align:center; }
+  #dlg-input { display:none; font-size:16px; padding:0 var(--s3); }
+  #dlg-title,#fset-title { margin-bottom:var(--s3); font-size:14px; font-weight:700; line-height:1.6; word-break:break-all; }
+  #method-download-link { display:none; padding:var(--s3); margin-bottom:var(--s2); border:1px dashed var(--ink); border-radius:var(--r-m); text-align:center; color:var(--ink); font-size:13px; font-weight:700; text-decoration:none; }
+
+  #dup-warning-banner { display:none; position:fixed; top:0; left:0; right:0; z-index:3000; padding:var(--s3) var(--s4); background:var(--danger); color:#fff; }
+  #toast { position:fixed; left:50%; bottom:calc(60px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:9999; width:max-content; max-width:90%; padding:var(--s2) var(--s4); border-radius:var(--r-m); background:var(--ink); color:#fff; font-size:13px; opacity:0; pointer-events:none; transition:opacity .2s; }
+  #toast.show { opacity:1; }
+  /* 座席ボードを広く使う */
+  #app { gap:4px; padding:4px 6px calc(36px + env(safe-area-inset-bottom)); }
+  .day-tabs { margin-bottom:-4px; }
+  .day-tab { height:32px; }
+  .ampm-tabs { padding:2px; }
+  .ampm-tab { height:28px; }
+  .palette { gap:6px; }
+  .color-btn { width:22.4px; height:22.4px; flex-shrink:0; }
+  .tool-btn { width:32px; height:32px; }
+  .summary { min-height:18px; padding:0 4px; }
+  #memo-handle { height:calc(36px + env(safe-area-inset-bottom)); }
+  #toast { bottom:calc(48px + env(safe-area-inset-bottom)); }
+  /* 色の横に男性・女性の説明、操作ボタンは次の行の右側 */
+  .toolbar { justify-content:flex-start; }
+  .sex-legend { display:flex; gap:10px; font-size:12px; color:var(--sub); white-space:nowrap; }
+  .sex-legend span { display:inline-flex; align-items:center; gap:3px; }
+  .sex-legend i { width:12px; height:12px; border-radius:2px; border:1px solid rgba(0,0,0,.2); }
+  .btn-group { width:100%; justify-content:flex-end; }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
 <!-- 🔑 パスワード（5桁）共有機能用：Firebase SDK（Realtime Database） -->
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 </head>
-<body>
+<body data-day="0">
 <div id="app">
-
-  <!-- 曜日タブ -->
   <div class="day-tabs">
-    <button class="day-tab active" data-day="0">月</button>
-    <button class="day-tab" data-day="1">火</button>
-    <button class="day-tab" data-day="2">水</button>
-    <button class="day-tab" data-day="3">木</button>
-    <button class="day-tab" data-day="4">金</button>
+    <button class="day-tab active" data-day="0">月</button><button class="day-tab" data-day="1">火</button><button class="day-tab" data-day="2">水</button><button class="day-tab" data-day="3">木</button><button class="day-tab" data-day="4">金</button>
   </div>
-
-  <!-- AM/PMタブ -->
   <div class="ampm-tabs">
-    <button class="ampm-tab active day0" data-ampm="0">☀️ AM</button>
-    <button class="ampm-tab day0" data-ampm="1">🌙 PM</button>
+    <button class="ampm-tab active day0" data-ampm="0">AM</button>
+    <button class="ampm-tab day0" data-ampm="1">PM</button>
   </div>
-
-  <!-- ツールバー -->
   <div class="toolbar">
     <div class="palette">
-      <span class="palette-label">色：</span>
-      <button class="color-btn active" data-color="default" style="background:#eef2f7;"></button>
-      <button class="color-btn" data-color="blue"   style="background:#bfd9f5;"></button>
-      <button class="color-btn" data-color="pink"   style="background:#f5c0d0;"></button>
-      <button class="color-btn" data-color="green"  style="background:#b8e8c8;"></button>
-      <button class="color-btn" data-color="yellow" style="background:#f5e8a0;"></button>
+      <button class="color-btn active" data-color="default" style="background:#eef1f3" aria-label="色なし"></button>
+      <button class="color-btn" data-color="blue" style="background:#c3dbf2" aria-label="青（男性）"></button>
+      <button class="color-btn" data-color="pink" style="background:#f3c7d3" aria-label="ピンク（女性）"></button>
+      <button class="color-btn" data-color="green" style="background:#c0e5cd" aria-label="緑"></button>
+      <button class="color-btn" data-color="yellow" style="background:#f3e5a6" aria-label="黄"></button>
     </div>
-    <div class="legend">
-      <span><span class="legend-dot" style="background:#bfd9f5;"></span>男性</span>
-      <span><span class="legend-dot" style="background:#f5c0d0;"></span>女性</span>
-    </div>
+    <div class="sex-legend"><span><i style="background:#c3dbf2"></i>男性</span><span><i style="background:#f3c7d3"></i>女性</span></div>
     <div class="btn-group">
-      <button id="undo-btn" title="元に戻す" aria-label="元に戻す" disabled style="padding:5px 10px;background:#888;color:#fff;border:none;border-radius:4px;font-size:16px;line-height:1;cursor:pointer;margin-right:4px;">↩</button>
-      <button id="redo-btn" title="やり直し" aria-label="やり直し" disabled style="padding:5px 10px;background:#888;color:#fff;border:none;border-radius:4px;font-size:16px;line-height:1;cursor:pointer;margin-right:4px;">↪</button>
-      <button id="settings-btn" title="メニュー" aria-label="メニューを開く" style="padding:5px 10px;background:#888;color:#fff;border:none;border-radius:4px;font-size:16px;line-height:1;cursor:pointer;">☰</button>
+      <button id="undo-btn" class="tool-btn" title="元に戻す" aria-label="元に戻す" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <button id="redo-btn" class="tool-btn" title="やり直し" aria-label="やり直し" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+      <button id="settings-btn" class="tool-btn" title="メニュー" aria-label="メニューを開く"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
   </div>
-  <div id="color-usage-summary" class="legend" style="flex-wrap:wrap;margin:-4px 0 8px 5px;"></div>
-
-  <!-- ボード -->
-  <div id="board">
-    <div class="board-label" id="board-label">月曜日 AM</div>
-  </div>
-
-  <p class="hint" style="font-size:8px;">色を選んでタップ → 色変更 ／ ダブルタップ → 名前入力 ／ ドラッグ → 移動</p>
+  <div class="summary"><div id="color-usage-summary"></div><div id="rgb-total"></div></div>
+  <div id="board"><div class="board-label" id="board-label">月曜日 AM</div></div>
 </div>
 
-<!-- サイドドロワー -->
-<style>
-  #settings-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:1100; opacity:0; visibility:hidden; transition:opacity .25s, visibility .25s; }
-  #settings-overlay.open { opacity:1; visibility:visible; }
-  #settings-panel { position:fixed; top:0; right:0; bottom:0; width:min(78%,270px); background:#faf9f6; padding:14px 12px calc(20px + env(safe-area-inset-bottom)); overflow-y:auto; -webkit-overflow-scrolling:touch; z-index:1101; box-shadow:-8px 0 32px rgba(0,0,0,0.18); transform:translateX(105%); visibility:hidden; transition:transform .28s ease, visibility .28s; }
-  #settings-panel.open { transform:translateX(0); visibility:visible; }
-  /* ドロワー幅（270px）に合わせた項目サイズ */
-  #settings-panel .settings-accordion-btn { padding:7px 9px !important; font-size:11px !important; border-radius:7px !important; }
-  #settings-panel [id^="acc-"]:not([id$="-arrow"]) { padding:8px 1px 3px !important; }
-  #settings-panel [id^="acc-"] > div:first-child[style*="font-size:11px"] { font-size:10px !important; margin-bottom:7px !important; }
-  #settings-panel select { font-size:11px !important; padding:5px 6px !important; min-width:0; }
-  #settings-panel #copy-btn { padding:6px 11px !important; font-size:11px !important; }
-  #settings-panel #seat-minus, #settings-panel #seat-plus { width:30px !important; height:30px !important; font-size:17px !important; }
-  #settings-panel #seat-count-label { font-size:14px !important; min-width:30px !important; }
-  #settings-panel #acc-seatcount span:last-child { font-size:10px !important; }
-  #settings-panel #acc-transfer button, #settings-panel #acc-codeshare button, #settings-panel #acc-reset button { padding:9px 6px !important; font-size:12px !important; border-radius:8px !important; }
-  #settings-panel #acc-codeshare label { font-size:10px !important; }
-  #settings-panel #acc-codeshare p { font-size:9px !important; line-height:1.5 !important; margin-top:7px !important; }
-  #undo-btn:disabled, #redo-btn:disabled { opacity:.35; cursor:default; }
-  #settings-panel #font-slider { min-width:0; }
-  #settings-panel #font-size-label { min-width:28px !important; font-size:11px !important; }
-  #settings-panel > div[style*="margin-bottom:18px"] { margin-bottom:12px !important; }
-  #settings-panel > div[style*="border-top"] { padding-top:8px !important; margin-top:3px !important; }
-  .drawer-section-title { font-size:11px; font-weight:700; color:#999; letter-spacing:.05em; margin:4px 0 10px; }
-  /* Excel風 自動保存トグル */
-  #autosave-btn { flex:0 0 33.333%; min-width:max-content; width:auto; display:flex; gap:4px; white-space:nowrap; align-items:center; justify-content:space-between; padding:5px 7px; background:#217346; color:#fff; border:none; border-radius:7px; font-family:inherit; font-size:10px; font-weight:700; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .2s; }
-  #autosave-btn .as-pill { position:relative; width:34px; height:16px; border-radius:8px; background:#fff; flex-shrink:0; }
-  #autosave-btn .as-text { position:absolute; top:0; bottom:0; display:flex; align-items:center; font-size:7px; font-weight:700; color:#217346; transition:left .2s, right .2s; }
-  #autosave-btn .as-knob { position:absolute; top:3px; width:10px; height:10px; border-radius:50%; background:#217346; transition:left .2s; }
-  #autosave-btn[aria-checked="true"] .as-text { left:5px; }
-  #autosave-btn[aria-checked="true"] .as-knob { left:21px; }
-  #autosave-btn[aria-checked="false"] { background:#6b6b6b; }
-  #autosave-btn[aria-checked="false"] .as-text { left:17px; color:#6b6b6b; }
-  #autosave-btn[aria-checked="false"] .as-knob { left:3px; background:#6b6b6b; }
-  #autosave-btn:focus-visible { outline:3px solid #f5c542; outline-offset:2px; }
-  #save-btn { flex:0 0 auto; width:auto; min-width:56px; padding:6px 14px; background:#2a6ab8; color:#fff; border:none; border-radius:7px; font-size:11px; font-weight:700; cursor:pointer; font-family:inherit; }
-</style>
 <div id="settings-overlay"></div>
-
 <aside id="settings-panel" aria-label="メニュー" aria-hidden="true">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
-    <span style="font-size:15px;font-weight:700;color:#333;">☰ メニュー</span>
-    <span id="settings-close" role="button" aria-label="閉じる" style="font-size:24px;color:#aaa;cursor:pointer;padding:0 4px;">×</span>
+  <div class="panel-head"><span>メニュー</span><button type="button" id="settings-close" class="icon-close" aria-label="閉じる"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="row" style="justify-content:space-between">
+    <button class="btn primary" id="save-btn">保存</button>
+    <button id="autosave-btn" class="switch" role="switch" aria-checked="true" aria-label="自動保存"><span>自動保存</span><span class="as-text">オン</span><span class="as-pill"><span class="as-knob"></span></span></button>
   </div>
-
-  <!-- 保存 -->
-  <div style="margin-bottom:10px;">
-    <div style="display:flex;flex-direction:row;gap:6px;align-items:stretch;">
-      <button class="save-btn" id="save-btn">保存</button>
-      <button id="autosave-btn" role="switch" aria-checked="true" aria-label="自動保存"><span>自動保存</span><span class="as-pill"><span class="as-text">オン</span><span class="as-knob"></span></span></button>
-    </div>
-    <div id="last-saved-label" style="font-size:9px;color:#aaa;margin-top:5px;">まだ保存していません</div>
+  <div id="last-saved-label" class="note">まだ保存していません</div>
+  <div class="block-row">
+    <label for="font-slider">名前の文字サイズ</label>
+    <div class="row" style="margin-top:8px"><input type="range" id="font-slider" min="8" max="20" value="13" step="1"><span id="font-size-label" class="note">13px</span></div>
   </div>
-
-  <div style="border-top:1px solid #eee;margin-bottom:12px;"></div>
-
-  <!-- 文字サイズ -->
-  <div style="margin-bottom:18px;">
-    <div style="font-size:12px;font-weight:600;color:#555;margin-bottom:8px;">📝 文字の大きさ</div>
-    <div style="display:flex;align-items:center;gap:8px;">
-      <span style="font-size:11px;color:#aaa;">小</span>
-      <input type="range" id="font-slider" min="8" max="20" value="13" step="1" style="flex:1;accent-color:#2a2a2a;">
-      <span style="font-size:11px;color:#aaa;">大</span>
-      <span id="font-size-label" style="font-size:12px;color:#888;min-width:32px;">13px</span>
-    </div>
+  <div class="block-row">
+    <label for="size-slider">座席の大きさ</label>
+    <div class="row" style="margin-top:8px"><input type="range" id="size-slider" class="range" min="60" max="100" value="100" step="5"><span id="size-label" class="note">100%</span></div>
   </div>
+  <div style="margin-top:12px">
+  <button type="button" class="settings-accordion-btn" onclick="toggleAccordion('acc-copy')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span class="label">座席をコピー</span><span id="acc-copy-arrow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+  <div id="acc-copy" class="acc"><p class="note">選んだコマの座席を、表示中のページに貼り付けます。</p><div class="row"><select id="copy-from" aria-label="コピー元"><option value="0-0">月曜 AM</option><option value="0-1">月曜 PM</option><option value="1-0">火曜 AM</option><option value="1-1">火曜 PM</option><option value="2-0">水曜 AM</option><option value="2-1">水曜 PM</option><option value="3-0">木曜 AM</option><option value="3-1">木曜 PM</option><option value="4-0">金曜 AM</option><option value="4-1">金曜 PM</option></select><button id="copy-btn" class="btn primary" style="flex-shrink:0">コピー</button></div></div>
 
-  <!-- コピー -->
-  <div style="border-top:1px solid #eee;padding-top:12px;">
-    <button class="settings-accordion-btn" onclick="toggleAccordion('acc-copy')" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f0ede8;border:none;border-radius:8px;font-size:12px;font-weight:700;color:#555;cursor:pointer;">
-      <span>📋 座席データをコピー</span>
-      <span id="acc-copy-arrow" style="color:#aaa;transition:transform 0.2s;">▾</span>
-    </button>
-    <div id="acc-copy" style="display:none;padding:12px 2px 4px;">
-      <div style="font-size:11px;color:#999;margin-bottom:10px;">コピー元の曜日を選んで現在のページに貼り付けます</div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <select id="copy-from" style="flex:1;font-size:12px;border:1px solid #ddd;border-radius:6px;padding:6px 8px;background:#fff;color:#444;">
-          <option value="0-0">月AM</option><option value="0-1">月PM</option>
-          <option value="1-0">火AM</option><option value="1-1">火PM</option>
-          <option value="2-0">水AM</option><option value="2-1">水PM</option>
-          <option value="3-0">木AM</option><option value="3-1">木PM</option>
-          <option value="4-0">金AM</option><option value="4-1">金PM</option>
-        </select>
-        <button id="copy-btn" style="padding:7px 16px;background:#2a6ab8;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">コピー</button>
-      </div>
-    </div>
+  <button type="button" class="settings-accordion-btn" onclick="toggleAccordion('acc-seatcount')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12V5h10v7"/><path d="M5 12h14v3H5zM7 15v5M17 15v5"/></svg><span class="label">座席数を変える</span><span id="acc-seatcount-arrow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+  <div id="acc-seatcount" class="acc"><div class="row"><button id="seat-minus" class="btn" aria-label="座席を減らす">−</button><span id="seat-count-label">19</span><button id="seat-plus" class="btn" aria-label="座席を増やす">＋</button></div><p class="note">表示中のページの座席が増減します。</p></div>
+
+  <button type="button" class="settings-accordion-btn" onclick="toggleAccordion('acc-transfer')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7"/></svg><span class="label">テキストで送る・受け取る</span><span id="acc-transfer-arrow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+  <div id="acc-transfer" class="acc"><div class="row"><button class="btn primary grow" onclick="openMethodModal('send')">送る</button><button class="btn grow" onclick="openMethodModal('recv')">受け取る</button></div></div>
+
+  <button type="button" class="settings-accordion-btn" onclick="toggleAccordion('acc-codeshare')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3"/></svg><span class="label">パスワードで共有</span><span id="acc-codeshare-arrow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+  <div id="acc-codeshare" class="acc"><label class="field" for="codeshare-scope">送る範囲</label><select id="codeshare-scope"><option value="day">表示中のページだけ</option><option value="all">月〜金のAM・PMすべて・フォルダのメモも含む</option></select>
+    <label class="field" for="codeshare-mode">送るパスワード</label><select id="codeshare-mode"><option value="new">新しく発行する</option></select>
+    <div class="row"><button id="send-code-btn" class="btn primary grow">送る</button><button id="recv-code-btn" class="btn grow">受け取る</button></div>
+    <p class="note">5桁のパスワードを相手に伝えると、データを受け取れます。ネット接続が必要で、パスワードは1時間で無効になります。</p>
+    <p class="note">直したときは「上書き」を選ぶと、同じパスワードのまま更新できます。上書きできるのは送った端末だけで、受け取る側は読むだけです。範囲は受け取る側で自動判定します。</p></div>
+
+  <button type="button" class="settings-accordion-btn" onclick="toggleAccordion('acc-reset')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg><span class="label">座席をリセット</span><span id="acc-reset-arrow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+  <div id="acc-reset" class="acc"><p class="note">表示中のページの座席を初期配置に戻します。</p><button id="reset-btn" class="btn danger block">リセットする</button></div>
+
   </div>
-
-  <!-- 座席数 -->
-  <div style="border-top:1px solid #eee;padding-top:12px;margin-top:4px;">
-    <button class="settings-accordion-btn" onclick="toggleAccordion('acc-seatcount')" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f0ede8;border:none;border-radius:8px;font-size:12px;font-weight:700;color:#555;cursor:pointer;">
-      <span>🪑 座席数の変更</span>
-      <span id="acc-seatcount-arrow" style="color:#aaa;transition:transform 0.2s;">▾</span>
-    </button>
-    <div id="acc-seatcount" style="display:none;padding:12px 2px 4px;">
-      <div style="display:flex;align-items:center;gap:10px;">
-        <button id="seat-minus" style="width:36px;height:36px;font-size:20px;background:#eee;border:none;border-radius:6px;cursor:pointer;">－</button>
-        <span id="seat-count-label" style="font-size:16px;font-weight:700;color:#333;min-width:40px;text-align:center;">19</span>
-        <button id="seat-plus" style="width:36px;height:36px;font-size:20px;background:#eee;border:none;border-radius:6px;cursor:pointer;">＋</button>
-        <span style="font-size:11px;color:#999;">現在の曜日に追加・削除</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- テキストデータ送受信 -->
-  <div style="border-top:1px solid #eee;padding-top:12px;margin-top:4px;">
-    <button class="settings-accordion-btn" onclick="toggleAccordion('acc-transfer')" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f0ede8;border:none;border-radius:8px;font-size:12px;font-weight:700;color:#555;cursor:pointer;">
-      <span>📤 テキストデータ送受信</span>
-      <span id="acc-transfer-arrow" style="color:#aaa;transition:transform 0.2s;">▾</span>
-    </button>
-    <div id="acc-transfer" style="display:none;padding:12px 2px 4px;">
-      <div style="display:flex;gap:8px;">
-        <button onclick="openMethodModal('send')" style="flex:1;padding:14px 8px;background:#2a70b8;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;">📤 送る</button>
-        <button onclick="openMethodModal('recv')" style="flex:1;padding:14px 8px;background:#d08020;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;">📥 受け取る</button>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- 🔑 パスワード（5桁）でのデータ共有 -->
-  <div style="border-top:1px solid #eee;padding-top:12px;margin-top:4px;">
-    <button class="settings-accordion-btn" onclick="toggleAccordion('acc-codeshare')" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f0ede8;border:none;border-radius:8px;font-size:12px;font-weight:700;color:#555;cursor:pointer;">
-      <span>🔑 パスワードでデータ共有</span>
-      <span id="acc-codeshare-arrow" style="color:#aaa;transition:transform 0.2s;">▾</span>
-    </button>
-    <div id="acc-codeshare" style="display:none;padding:12px 2px 4px;">
-      <label style="font-size:11px;color:#777;font-weight:700;display:block;margin-bottom:6px;">送る範囲</label>
-      <select id="codeshare-scope" style="width:100%;font-size:13px;border:1px solid #ddd;border-radius:8px;padding:9px;background:#fff;color:#444;margin-bottom:10px;">
-        <option value="day">現在の1日分（表示中のみ）</option>
-        <option value="all">全曜日まとめて（月〜金・AM/PM全部）</option>
-      </select>
-      <label style="font-size:11px;color:#777;font-weight:700;display:block;margin-bottom:6px;">送るパスワード</label>
-      <select id="codeshare-mode" style="width:100%;font-size:13px;border:1px solid #ddd;border-radius:8px;padding:9px;background:#fff;color:#444;margin-bottom:10px;">
-        <option value="new">新しく発行する</option>
-      </select>
-      <div style="display:flex;gap:8px;">
-        <button id="send-code-btn" style="flex:1;padding:14px 8px;background:#7040b8;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;">📤 送る</button>
-        <button id="recv-code-btn" style="flex:1;padding:14px 8px;background:#d08020;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;">📥 受け取る</button>
-      </div>
-      <p style="font-size:10px;color:#999;margin-top:10px;line-height:1.6;">「送る範囲」で選んだデータを、5桁の数字（パスワード）でやり取りします。送る側は表示された5桁を相手に伝え、受け取る側はその数字を入力してください（ネット接続が必要です）。パスワードは発行から1時間で無効になります。直しがあった時は「送るパスワード」で「上書き」を選んで送ると、同じパスワードのまま内容を更新できます（上書きできるのは、送った端末だけです。受け取る側は読むだけで、書き換えられません）。受け取り側は自動的に1日分／全曜日を判定します。</p>
-    </div>
-  </div>
-
-  <!-- リセット -->
-  <div style="border-top:1px solid #eee;padding-top:12px;margin-top:4px;">
-    <button class="settings-accordion-btn" onclick="toggleAccordion('acc-reset')" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f0ede8;border:none;border-radius:8px;font-size:12px;font-weight:700;color:#555;cursor:pointer;">
-      <span>🔄 リセット</span>
-      <span id="acc-reset-arrow" style="color:#aaa;transition:transform 0.2s;">▾</span>
-    </button>
-    <div id="acc-reset" style="display:none;padding:12px 2px 4px;">
-      <div style="font-size:11px;color:#999;margin-bottom:10px;">現在の曜日・AM/PMの座席配置を初期状態に戻します</div>
-      <button id="reset-btn" style="width:100%;padding:8px;background:#e05050;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">リセットする</button>
-    </div>
-  </div>
+  <p class="note block-row" style="font-weight:400"><span style="white-space:nowrap"><span style="margin-right:1em">タップ<span style="margin:0 .25em">−</span>色を変更</span>ダブルタップ<span style="margin:0 .25em">−</span>名前入力</span><br>ドラッグ<span style="margin:0 .25em">−</span>移動</p>
 </aside>
 
 <div id="memo-overlay"></div>
 
-<!-- 方法選択モーダル -->
-<div id="method-modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1500;"></div>
-<div id="method-modal" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#faf9f6;border-radius:16px;padding:22px 18px 18px;width:88%;max-width:340px;z-index:1501;box-shadow:0 8px 40px rgba(0,0,0,0.22);">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-    <span id="method-modal-title" style="font-size:15px;font-weight:700;color:#333;"></span>
-    <span id="method-modal-close" style="font-size:22px;color:#aaa;cursor:pointer;padding:0 4px;line-height:1;">×</span>
+<div id="method-modal-overlay" class="scrim"></div>
+<div id="method-modal" class="modal">
+  <div class="panel-head"><span id="method-modal-title"></span><button type="button" id="method-modal-close" class="icon-close" aria-label="閉じる"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <p id="method-modal-subtitle" class="note"></p>
+  <div id="method-text-send-view" style="display:none">
+    <textarea id="method-export-text" readonly></textarea>
+    <button id="method-copy-btn" class="btn block">テキストをコピー</button>
+    <button id="method-download-btn" class="btn primary block" style="margin:8px 0">ファイルで共有する</button>
+    <a id="method-download-link">ここをタップして開く</a>
+    <p class="note">共有画面が出ないときは、開いたページの「⋮」メニューから保存・共有してください。</p>
   </div>
-  <p id="method-modal-subtitle" style="font-size:11px;color:#999;margin-bottom:16px;"></p>
-
-  <!-- テキスト送る -->
-  <div id="method-text-send-view" style="display:none;">
-    <textarea id="method-export-text" readonly style="width:100%;height:80px;font-size:11px;border:1px solid #ddd;border-radius:8px;padding:8px;resize:none;outline:none;color:#555;background:#f5f5f5;margin-bottom:10px;"></textarea>
-    <button id="method-copy-btn" style="width:100%;padding:9px;background:#eef2f7;color:#2a70b8;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;margin-bottom:8px;">📋 テキストをコピーする</button>
-    <button id="method-download-btn" style="width:100%;padding:10px;background:#3a9050;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:8px;">📤 共有する／ファイルを開く</button>
-    <a id="method-download-link" style="display:none;width:100%;box-sizing:border-box;padding:10px;background:#eafaf0;color:#227a45;border:1.5px dashed #3a9050;border-radius:8px;font-size:13px;font-weight:700;text-align:center;text-decoration:none;margin-bottom:8px;">⬇️ ここをタップして開く</a>
-    <p style="font-size:11px;color:#888;margin-bottom:0;line-height:1.6;">共有画面が出ない場合は、開いたページの「⋮」メニューなどから保存・共有してください。</p>
-  </div>
-
-  <!-- テキスト受け取る -->
-  <div id="method-text-recv-view" style="display:none;">
-    <input type="file" id="method-import-file" accept=".txt,text/plain" style="display:none;">
-    <textarea id="method-import-text" placeholder="受け取ったテキストをここに貼り付け…" style="width:100%;height:60px;font-size:11px;border:1px solid #ddd;border-radius:8px;padding:8px;resize:none;outline:none;color:#333;margin-bottom:10px;"></textarea>
-    <button id="method-import-do-btn" style="width:100%;padding:10px;background:#d08020;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:10px;">📥 読み込む</button>
-    <button id="method-import-file-btn" style="width:100%;padding:10px;background:#3a9050;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">📄 ファイルを選んで読み込む</button>
-  </div>
-
-</div>
-
-
-<!-- 重複名前 警告バナー -->
-<div id="dup-warning-banner" style="display:none;position:fixed;top:0;left:0;right:0;background:#e05050;color:#fff;padding:12px 16px;z-index:3000;box-shadow:0 2px 12px rgba(0,0,0,0.3);">
-  <div style="display:flex;align-items:flex-start;gap:10px;">
-    <span style="font-size:20px;flex-shrink:0;">⚠️</span>
-    <div style="flex:1;">
-      <div style="font-size:13px;font-weight:700;margin-bottom:3px;">同じ名前が複数あります</div>
-      <div id="dup-warning-names" style="font-size:12px;opacity:0.9;line-height:1.6;"></div>
-    </div>
-    <span id="dup-warning-close" style="font-size:22px;opacity:0.7;cursor:pointer;line-height:1;flex-shrink:0;">×</span>
+  <div id="method-text-recv-view" style="display:none">
+    <input type="file" id="method-import-file" accept=".txt,text/plain" style="display:none">
+    <textarea id="method-import-text" placeholder="受け取ったテキストを貼り付け"></textarea>
+    <button id="method-import-do-btn" class="btn primary block">読み込む</button>
+    <button id="method-import-file-btn" class="btn block">ファイルを選んで読み込む</button>
   </div>
 </div>
 
-<!-- 🔑 パスワード（5桁）送信 モーダル -->
-<div id="send-code-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1600;"></div>
-<div id="send-code-modal" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#faf9f6;border-radius:16px;padding:22px 18px 18px;width:88%;max-width:340px;z-index:1601;box-shadow:0 8px 40px rgba(0,0,0,0.22);">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-    <span style="font-size:14px;font-weight:700;color:#333;">🔑 パスワード（5桁）の発行</span>
-    <span id="send-code-close" style="font-size:20px;color:#aaa;cursor:pointer;padding:0 4px;">×</span>
+<div id="dup-warning-banner">
+  <div style="display:flex;align-items:flex-start;gap:12px">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 20h18L12 4zM12 10v4M12 17v.5"/></svg>
+    <div style="flex:1"><div style="font-size:13px;font-weight:700">同じ名前が複数あります</div><div id="dup-warning-names" style="font-size:12px;line-height:1.6"></div></div>
+    <button type="button" id="dup-warning-close" class="icon-close" style="color:#fff" aria-label="閉じる"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
-  <p style="font-size:12px;color:#888;text-align:center;line-height:1.6;">座席配置とメモを送信しました。<br>相手に以下の5桁のパスワードを伝えてください。<br>（1時間で無効になります）</p>
-  <div style="font-size:34px;font-weight:700;letter-spacing:8px;color:#7040b8;text-align:center;margin:16px 0;padding:12px;background:#f0e8fa;border-radius:10px;" id="generated-code">----</div>
-  <p id="send-code-note" style="display:none;font-size:11px;color:#7040b8;text-align:center;margin-bottom:6px;font-weight:700;">同じパスワードに上書きしました</p>
-  <p style="font-size:10px;color:#aaa;text-align:center;">※データは一定時間後に自動で失効します。</p>
 </div>
 
-<!-- 🔑 パスワード（5桁）受信 モーダル -->
-<div id="recv-code-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1600;"></div>
-<div id="recv-code-modal" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#faf9f6;border-radius:16px;padding:22px 18px 18px;width:88%;max-width:340px;z-index:1601;box-shadow:0 8px 40px rgba(0,0,0,0.22);">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-    <span style="font-size:14px;font-weight:700;color:#333;">🔑 パスワードでデータを受信</span>
-    <span id="recv-code-close" style="font-size:20px;color:#aaa;cursor:pointer;padding:0 4px;">×</span>
-  </div>
-  <p style="font-size:12px;color:#888;text-align:center;margin-bottom:6px;">教えてもらった5桁のパスワードを入力してください。</p>
-  <input type="number" id="input-code" style="font-size:26px;font-weight:700;letter-spacing:8px;text-align:center;width:180px;margin:10px auto;display:block;padding:8px;border:1px solid #ddd;border-radius:8px;" placeholder="00000" maxlength="5" oninput="this.value=this.value.replace(/\D/g,'').slice(0,5)">
-  <button id="exec-recv-btn" style="width:100%;padding:11px;background:#d08020;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;margin-top:6px;">データを受信する</button>
+<div id="send-code-overlay" class="scrim"></div>
+<div id="send-code-modal" class="modal">
+  <div class="panel-head"><span>パスワードを発行</span><button type="button" id="send-code-close" class="icon-close" aria-label="閉じる"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <p class="note">座席とメモを送りました。相手に次の5桁を伝えてください。1時間で無効になります。</p>
+  <div id="generated-code">----</div>
+  <p id="send-code-note" class="note" style="display:none;text-align:center;font-weight:700">同じパスワードに上書きしました</p>
 </div>
 
-<!-- メモハンドル -->
-<div id="memo-handle">
-  <div class="handle-bar"></div>
-  <span class="handle-label">📝 メモ ↑</span>
+<div id="recv-code-overlay" class="scrim"></div>
+<div id="recv-code-modal" class="modal">
+  <div class="panel-head"><span>パスワードで受け取る</span><button type="button" id="recv-code-close" class="icon-close" aria-label="閉じる"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <p class="note">教えてもらった5桁の数字を入力してください。</p>
+  <input type="number" id="input-code" placeholder="00000" maxlength="5" oninput="this.value=this.value.replace(/\D/g,'').slice(0,5)">
+  <button id="exec-recv-btn" class="btn primary block">受け取る</button>
 </div>
 
-<!-- メモパネル -->
+<div id="memo-handle" role="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg><span>メモ</span></div>
+
 <div id="memo-panel">
   <div id="memo-panel-header">
-    <span id="memo-panel-title">📝 メモ</span>
-    <span id="memo-close">×</span>
+    <span id="memo-panel-title">メモ</span>
+    <button type="button" id="memo-close" class="icon-close" aria-label="閉じる"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="memo-actions">
+      <span id="memo-saved-label"></span>
+      <button id="memo-autosave-btn" class="switch" type="button" role="switch" aria-checked="true" aria-label="メモの自動保存"><span>自動保存</span><span class="as-text">オン</span><span class="as-pill"><span class="as-knob"></span></span></button>
+      <button id="memo-save-btn" class="btn" type="button">保存</button>
+    </div>
   </div>
-  <textarea id="memo-textarea" placeholder="ここにメモを入力…"></textarea>
+  <div id="memo-folder-bar"><div id="memo-folder-chips"></div><div id="memo-folder-tools"></div></div>
+  <textarea id="memo-textarea" placeholder="ここにメモを入力"></textarea>
 </div>
 
-<div id="toast">💾 保存しました！</div>
+<div id="fset-overlay" class="scrim"></div>
+<div id="fset-box" class="modal">
+  <div id="fset-title"></div>
+  <button id="fset-rename" type="button" class="btn block">名前を変更</button>
+  <button id="fset-delete" type="button" class="btn danger block">フォルダを削除</button>
+  <button id="fset-close" type="button" class="btn block">閉じる</button>
+</div>
+
+<div id="dlg-overlay" class="scrim"></div>
+<div id="dlg-box" class="modal">
+  <div id="dlg-title"></div>
+  <input id="dlg-input" type="text" maxlength="20">
+  <div class="row"><button id="dlg-cancel" type="button" class="btn grow">キャンセル</button><button id="dlg-ok" type="button" class="btn primary grow">OK</button></div>
+</div>
+
+<div id="toast">保存しました</div>
 
 <script>
 //
@@ -618,7 +379,7 @@
   // ========================================================================
 
   const SEAT_COUNT = 19;
-  const SW = 48, SH = 40;
+  let SW = 48, SH = 40; // 座席の大きさ（メニューで変更）
   // ========== 元に戻す（Undo） ==========
   // 座席データ全体のスナップショットを、変更の直前に積む（最大30件）。
   const undoStack = [];
@@ -632,6 +393,9 @@
     updateUndoBtn();
   }
   function pushUndo() { pushSnapshot(snapshot()); }
+  // メモは読み込みの時だけ履歴に含める（普段の座席操作の「元に戻す」でメモが消えないように）
+  function memoState() { return JSON.stringify({ m: allMemos, f: memoFolders }); }
+  function pushImportUndo() { saveMemoState(); const sn = snapshot(); sn.memo = memoState(); pushSnapshot(sn); }
   function updateUndoBtn() {
     const btn = document.getElementById('undo-btn');
     if (btn) btn.disabled = undoStack.length === 0;
@@ -641,14 +405,21 @@
   // 指定スナップショットの状態を表示する（変更があったページへ移動して描画）
   function restoreSnapshot(sn) {
     allSeats = JSON.parse(sn.seats);
+    if (sn.memo) {
+      const m = JSON.parse(sn.memo);
+      allMemos = m.m;
+      memoFolders = m.f;
+      if (!memoFolders.some(x => x.id === currentFolder)) currentFolder = 'day';
+    }
     currentDay = sn.day;
     currentAmPm = sn.ampm;
     document.querySelectorAll('.day-tab').forEach(t => t.classList.toggle('active', parseInt(t.dataset.day) === currentDay));
     updateAmPmColors();
     render();
-    document.getElementById('memo-panel-title').textContent =
-      `📝 メモ — ${DAY_NAMES[currentDay]} ${currentAmPm === 0 ? 'AM' : 'PM'}`;
-    if (memoPanel.classList.contains('open')) loadMemo();
+    renderFolderBar();
+    loadMemo();
+    updateMemoTitle();
+    if (sn.memo) scheduleMemoAutoSave();
     updateSeatCountLabel();
     updateUndoBtn();
   }
@@ -656,13 +427,13 @@
     const sn = undoStack.pop();
     if (!sn) return;
     // 戻す前の状態を、やり直し用に保存（表示するページは変更があったページ）
-    redoStack.push({ day: sn.day, ampm: sn.ampm, seats: JSON.stringify(allSeats) });
+    redoStack.push({ day: sn.day, ampm: sn.ampm, seats: JSON.stringify(allSeats), memo: sn.memo && memoState() });
     restoreSnapshot(sn);
   }
   function redo() {
     const sn = redoStack.pop();
     if (!sn) return;
-    undoStack.push({ day: sn.day, ampm: sn.ampm, seats: JSON.stringify(allSeats) });
+    undoStack.push({ day: sn.day, ampm: sn.ampm, seats: JSON.stringify(allSeats), memo: sn.memo && memoState() });
     if (undoStack.length > UNDO_MAX) undoStack.shift();
     restoreSnapshot(sn);
   }
@@ -679,11 +450,11 @@
   const STORAGE_KEY = 'seat-planner-v3';
   const DAY_NAMES = ['月曜日','火曜日','水曜日','木曜日','金曜日'];
   const COLOR_MAP = {
-    default: { bg: '#eef2f7', text: '#333' },
-    blue:    { bg: '#bfd9f5', text: '#1a4a7a' },
-    pink:    { bg: '#f5c0d0', text: '#7a1a3a' },
-    green:   { bg: '#b8e8c8', text: '#1a5a30' },
-    yellow:  { bg: '#f5e8a0', text: '#5a4a00' },
+    default: { bg: '#eef1f3', text: '#1f282e' },
+    blue:    { bg: '#c3dbf2', text: '#153c63' },
+    pink:    { bg: '#f3c7d3', text: '#6b1c36' },
+    green:   { bg: '#c0e5cd', text: '#174b29' },
+    yellow:  { bg: '#f3e5a6', text: '#4c3f00' },
   };
 
   // 状態
@@ -707,10 +478,50 @@
     clearTimeout(_autoSaveTimer);
     _autoSaveTimer = setTimeout(function() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ seats: allSeats, memos: allMemos, coord: 'r' }));
+        // メモは別キーで管理（メモ側の自動保存ON/OFFと独立させるため、ここでは座席のみ保存）
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ seats: allSeats, coord: 'r' }));
         markSaved();
       } catch(e) {}
     }, 1000);
+  }
+
+  // ===== メモの自動保存（座席とは別にON/OFF） =====
+  const MEMO_KEY = 'seat-planner-memos-v1';
+  const MEMO_AUTOSAVE_KEY = 'seat-planner-memo-autosave';
+  let memoAutoSaveOn = true;
+  try { memoAutoSaveOn = localStorage.getItem(MEMO_AUTOSAVE_KEY) !== 'off'; } catch(e) {}
+  let _memoAutoSaveTimer = null;
+  const FOLDER_KEY = 'seat-planner-memo-folders-v1';
+  let memoFolders = [];        // [{ id, name, text }]
+  let currentFolder = 'day';   // 'day' = 曜日別メモ、それ以外はフォルダid
+
+  function writeMemos() {
+    try {
+      localStorage.setItem(MEMO_KEY, JSON.stringify(allMemos));
+      localStorage.setItem(FOLDER_KEY, JSON.stringify(memoFolders));
+      setMemoLabel('saved');
+      return true;
+    } catch(e) { return false; }
+  }
+  function setMemoLabel(state) {
+    const el = document.getElementById('memo-saved-label');
+    if (!el) return;
+    if (state === 'dirty') { el.textContent = '未保存'; el.style.color = '#94600f'; return; }
+    el.textContent = '保存済';
+    el.style.color = '';
+  }
+  // メモが変わるたびに呼ぶ。ONなら0.5秒後に保存、OFFなら「未保存」表示にする
+  function scheduleMemoAutoSave() {
+    clearTimeout(_memoAutoSaveTimer);
+    if (!memoAutoSaveOn) { setMemoLabel('dirty'); return; }
+    setMemoLabel('dirty');
+    _memoAutoSaveTimer = setTimeout(writeMemos, 500);
+  }
+  function updateMemoAutoSaveBtn() {
+    const btn = document.getElementById('memo-autosave-btn');
+    if (!btn) return;
+    btn.setAttribute('aria-checked', memoAutoSaveOn ? 'true' : 'false');
+    btn.querySelector('.as-text').textContent = memoAutoSaveOn ? 'オン' : 'オフ';
   }
 
   function markSaved() {
@@ -768,6 +579,7 @@
 
   // AM/PMタブの色更新
   function updateAmPmColors() {
+    document.body.dataset.day = currentDay;
     document.querySelectorAll('.ampm-tab').forEach((t, i) => {
       t.className = `ampm-tab day${currentDay}${i === currentAmPm ? ' active' : ''}`;
     });
@@ -787,6 +599,7 @@
       const el = document.createElement('div');
       el.className = 'seat';
       el.dataset.id = seat.id;
+      el.dataset.color = seat.color || 'default';
       el.style.left = seatPxX(seat) + 'px';
       el.style.top = seatPxY(seat) + 'px';
       el.style.background = c.bg;
@@ -841,6 +654,10 @@
       counts[key] = (counts[key] || 0) + 1;
     });
 
+    // 赤（ピンク）・青・緑の合計席数を、☰ボタンの真下に表示
+    const rgbTotal = document.getElementById('rgb-total');
+    if (rgbTotal) rgbTotal.textContent = '合計 ' + ((counts.pink || 0) + (counts.blue || 0) + (counts.green || 0)) + '席';
+
     const order = ['default', 'blue', 'pink', 'green']; // 黄色は集計に含めない
     const area = document.getElementById('color-usage-summary');
     if (!area) return;
@@ -855,7 +672,10 @@
       dot.style.background = c.bg;
       dot.style.borderRadius = '50%'; // ●表示（色指定ボタンと対応が分かりやすいよう丸に）
       span.appendChild(dot);
-      span.appendChild(document.createTextNode(n + '席'));
+      const label = document.createElement('span');
+      label.className = 'usage-num';
+      label.textContent = n + '席';
+      span.appendChild(label);
       area.appendChild(span);
     });
   }
@@ -870,6 +690,7 @@
     if (!el) return;
     const c = COLOR_MAP[selectedColor];
     el.style.background = c.bg;
+    el.dataset.color = selectedColor;
     const nameEl = el.querySelector('.seat-name');
     if (nameEl) nameEl.style.color = nameEl.classList.contains('empty') ? 'rgba(0,0,0,0.25)' : c.text;
     updateColorCounts();
@@ -1039,12 +860,164 @@
   let allMemos = normalizeMemos(null);
 
   function loadMemo() {
-    document.getElementById('memo-textarea').value = allMemos[currentDay][currentAmPm] || '';
+    const ta = document.getElementById('memo-textarea');
+    if (currentFolder === 'day') {
+      ta.value = allMemos[currentDay][currentAmPm] || '';
+      ta.placeholder = 'この曜日・時間帯のメモを入力';
+    } else {
+      const f = memoFolders.find(x => x.id === currentFolder);
+      ta.value = f ? f.text : '';
+      ta.placeholder = 'このフォルダのメモを入力';
+    }
   }
 
+  // ========== メモのフォルダ ==========
+  // 「📅 曜日別」＝従来の曜日・AM/PMごとのメモ。それ以外は自由に作れるフォルダ（曜日に関係なく共通）
+  function updateMemoTitle() {
+    const el = document.getElementById('memo-panel-title');
+    if (!el) return;
+    if (currentFolder === 'day') {
+      el.textContent = `${DAY_NAMES[currentDay]} ${currentAmPm === 0 ? 'AM' : 'PM'}のメモ`;
+    } else {
+      const f = memoFolders.find(x => x.id === currentFolder);
+      el.textContent = (f ? f.name : '');
+    }
+  }
+
+  function renderFolderBar() {
+    const chips = document.getElementById('memo-folder-chips');
+    const tools = document.getElementById('memo-folder-tools');
+    if (!chips || !tools) return;
+    chips.innerHTML = '';
+    tools.innerHTML = '';
+    const mk = (parent, label, active, onclick, extra) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'memo-chip' + (active ? ' active' : '') + (extra ? ' ' + extra : '');
+      b.textContent = label;
+      b.addEventListener('click', onclick);
+      parent.appendChild(b);
+      return b;
+    };
+    // 選択中のフォルダをもう一度押すと、メモ欄を閉じる／開く（矢印が下＝開いている、右＝閉じている）
+    const state = id => currentFolder === id ? (memoCollapsed ? 'closed' : 'open') : '';
+    mk(chips, 'メイン', currentFolder === 'day', () => selectFolder('day'), state('day'));
+    memoFolders.forEach(f => mk(chips, f.name, currentFolder === f.id, () => selectFolder(f.id), state(f.id)));
+    const ta = document.getElementById('memo-textarea');
+    if (ta) ta.style.display = memoCollapsed ? 'none' : '';
+    mk(chips, 'フォルダを追加', false, addFolder, 'add');
+    if (currentFolder !== 'day') {
+      mk(tools, '編集', false, openFolderSettings);
+    }
+    const active = chips.querySelector('.active');
+    if (active && active.scrollIntoView) { try { active.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch(e) {} }
+  }
+
+  var memoCollapsed = false; // true のときメモ欄を閉じている
+  function selectFolder(id) {
+    saveMemoState(); // 切り替え前のメモを確定
+    if (id === currentFolder) {
+      memoCollapsed = !memoCollapsed; // 同じフォルダをもう一度押す → 開閉
+    } else {
+      currentFolder = id;
+      memoCollapsed = false;
+    }
+    renderFolderBar();
+    loadMemo();
+    updateMemoTitle();
+  }
+
+  function addFolder() {
+    saveMemoState();
+    // アプリ内ブラウザでは prompt() が使えないことがあるため、画面内のダイアログで入力する
+    askText('フォルダ名を入力', '', function(v) {
+      const name = (v || '').trim();
+      if (!name) return;
+      const id = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      memoFolders.push({ id: id, name: name.slice(0, 20), text: '' });
+      currentFolder = id;
+      memoCollapsed = false;
+      renderFolderBar();
+      loadMemo();
+      updateMemoTitle();
+      scheduleMemoAutoSave();
+    });
+  }
+
+  function renameFolder() {
+    const f = memoFolders.find(x => x.id === currentFolder);
+    if (!f) return;
+    askText('新しいフォルダ名', f.name, function(v) {
+      const name = (v || '').trim();
+      if (!name || name === f.name) return;
+      f.name = name.slice(0, 20);
+      renderFolderBar();
+      updateMemoTitle();
+      scheduleMemoAutoSave();
+    });
+  }
+
+  function deleteFolder() {
+    const f = memoFolders.find(x => x.id === currentFolder);
+    if (!f) return;
+    askConfirm('フォルダ「' + f.name + '」とその中のメモを削除しますか？', function() {
+      memoFolders = memoFolders.filter(x => x.id !== f.id);
+      currentFolder = 'day';
+      memoCollapsed = false;
+      renderFolderBar();
+      loadMemo();
+      updateMemoTitle();
+      scheduleMemoAutoSave();
+    });
+  }
+
+  // フォルダの設定（名前の編集・削除）
+  function openFolderSettings() {
+    const f = memoFolders.find(x => x.id === currentFolder);
+    if (!f) return;
+    document.getElementById('fset-title').textContent = f.name;
+    document.getElementById('fset-overlay').style.display = 'block';
+    document.getElementById('fset-box').style.display = 'block';
+  }
+  function closeFolderSettings() {
+    document.getElementById('fset-overlay').style.display = 'none';
+    document.getElementById('fset-box').style.display = 'none';
+  }
+
+  // ===== 画面内ダイアログ（入力／確認） =====
+  var _dlgOk = null;
+  function openDlg(title, withInput, initial, okLabel, cb) {
+    _dlgOk = cb;
+    document.getElementById('dlg-title').textContent = title;
+    const inp = document.getElementById('dlg-input');
+    inp.style.display = withInput ? 'block' : 'none';
+    inp.value = initial || '';
+    document.getElementById('dlg-ok').textContent = okLabel;
+    document.getElementById('dlg-overlay').style.display = 'block';
+    document.getElementById('dlg-box').style.display = 'block';
+    if (withInput) setTimeout(function() { inp.focus(); inp.select(); }, 50);
+  }
+  function closeDlg() {
+    document.getElementById('dlg-overlay').style.display = 'none';
+    document.getElementById('dlg-box').style.display = 'none';
+    _dlgOk = null;
+  }
+  function askText(title, initial, cb) {
+    openDlg(title, true, initial, 'OK', function() { cb(document.getElementById('dlg-input').value); });
+  }
+  function askConfirm(msg, cb) { openDlg(msg, false, '', '削除する', cb); }
+
   function saveMemoState() {
-    allMemos[currentDay][currentAmPm] = document.getElementById('memo-textarea').value;
-    scheduleAutoSave(); // 自動保存ONのときだけ書き込まれる
+    const v = document.getElementById('memo-textarea').value;
+    if (currentFolder === 'day') {
+      if (allMemos[currentDay][currentAmPm] === v) return; // 変更なし
+      allMemos[currentDay][currentAmPm] = v;
+    } else {
+      const f = memoFolders.find(x => x.id === currentFolder);
+      if (!f || f.text === v) return; // 変更なし
+      f.text = v;
+    }
+    scheduleMemoAutoSave(); // メモの自動保存がONのときだけ書き込まれる
   }
   document.getElementById('memo-textarea').addEventListener('input', saveMemoState);
 
@@ -1082,6 +1055,8 @@
   const memoOverlay = document.getElementById('memo-overlay');
 
   function openMemo() {
+    renderFolderBar();
+    updateMemoTitle();
     loadMemo();
     memoPanel.classList.add('open');
     memoOverlay.classList.add('show');
@@ -1113,7 +1088,10 @@
   function saveData() {
     saveMemoState();
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ seats: allSeats, memos: allMemos, coord: 'r' }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ seats: allSeats, coord: 'r' }));
+      localStorage.setItem(MEMO_KEY, JSON.stringify(allMemos));
+      localStorage.setItem(FOLDER_KEY, JSON.stringify(memoFolders));
+      setMemoLabel('saved');
       markSaved();
       const t = document.getElementById('toast');
       t.classList.add('show');
@@ -1128,7 +1106,7 @@
         const parsed = JSON.parse(raw);
         if (parsed && parsed.seats) {
           if (Array.isArray(parsed.seats) && parsed.seats.length === 5) allSeats = parsed.seats;
-          allMemos = normalizeMemos(parsed.memos);
+          allMemos = normalizeMemos(parsed.memos); // 旧バージョンで保存されたメモ
           // 旧形式（px座標）で保存されたデータは、今の画面サイズを基準に割合へ変換する
           if (parsed.coord !== 'r') {
             const R = boardRange();
@@ -1144,10 +1122,25 @@
         }
       }
     } catch(e) {}
+    // メモは専用キーを優先して読み込む
+    try {
+      const rawMemo = localStorage.getItem(MEMO_KEY);
+      if (rawMemo) allMemos = normalizeMemos(JSON.parse(rawMemo));
+    } catch(e) {}
+    // メモのフォルダ
+    try {
+      const rawF = localStorage.getItem(FOLDER_KEY);
+      if (rawF) {
+        const f = JSON.parse(rawF);
+        if (Array.isArray(f)) {
+          memoFolders = f.filter(x => x && x.id).map(x => ({ id: String(x.id), name: String(x.name || 'フォルダ'), text: String(x.text || '') }));
+        }
+      }
+    } catch(e) {}
   }
 
   // 曜日・AM/PM切替時にメモも更新
-  document.getElementById('memo-panel-title').textContent = '📝 メモ';
+  document.getElementById('memo-panel-title').textContent = 'メモ';
   document.querySelectorAll('.day-tab').forEach(tab => {
     tab.addEventListener('click', () => {
       document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active'));
@@ -1155,8 +1148,7 @@
       currentDay = parseInt(tab.dataset.day);
       updateAmPmColors();
       render();
-      document.getElementById('memo-panel-title').textContent =
-        `📝 メモ — ${DAY_NAMES[currentDay]} ${currentAmPm === 0 ? 'AM' : 'PM'}`;
+      updateMemoTitle();
       if (memoPanel.classList.contains('open')) loadMemo();
     });
   });
@@ -1166,8 +1158,7 @@
       currentAmPm = parseInt(tab.dataset.ampm);
       updateAmPmColors();
       render();
-      document.getElementById('memo-panel-title').textContent =
-        `📝 メモ — ${DAY_NAMES[currentDay]} ${currentAmPm === 0 ? 'AM' : 'PM'}`;
+      updateMemoTitle();
       if (memoPanel.classList.contains('open')) loadMemo();
     });
   });
@@ -1191,9 +1182,9 @@
       var c = COLOR_SHORT[s.color] || '0';
       var rx = Math.round(clamp01(s.x) * 99);
       var ry = Math.round(clamp01(s.y) * 99);
-      return (s.name || '') + ':' + c + ':' + rx + ':' + ry;
+      return escName(s.name) + ':' + c + ':' + rx + ':' + ry;
     });
-    return JSON.stringify({ v: 5, day: d, ampm: a, s: parts.join('|'), m: allMemos[d][a] || '' });
+    return JSON.stringify({ v: 5, e: 1, day: d, ampm: a, s: parts.join('|'), m: allMemos[d][a] || '' });
   }
 
   // 受け取ったテキスト（JSON または Base64）をデコード
@@ -1211,6 +1202,10 @@
   var COLOR_SHORT = { 'default':'0', 'blue':'1', 'pink':'2', 'green':'3', 'yellow':'4' };
   var COLOR_LONG  = { '0':'default', '1':'blue', '2':'pink', '3':'green', '4':'yellow' };
 
+  // 名前に区切り文字（: |）があってもデータが壊れないように置き換える（e:1 の目印があるデータだけ戻す）
+  function escName(n) { return String(n || '').replace(/%/g, '%25').replace(/:/g, '%3A').replace(/\|/g, '%7C'); }
+  function unescName(n, esc) { return esc ? String(n || '').replace(/%7C/g, '|').replace(/%3A/g, ':').replace(/%25/g, '%') : (n || ''); }
+
   function compressData() {
     var b = board();
     var W = b.clientWidth, H = b.clientHeight;
@@ -1225,7 +1220,7 @@
           var c = COLOR_SHORT[s.color] || '0';
           var rx = Math.round(clamp01(s.x) * 99);
           var ry = Math.round(clamp01(s.y) * 99);
-          return (s.name || '') + ':' + c + ':' + rx + ':' + ry;
+          return escName(s.name) + ':' + c + ':' + rx + ':' + ry;
         });
         dayData.push(parts.join('|'));
       }
@@ -1234,55 +1229,19 @@
     var memoData = allMemos.map(function(dm) {
       return dm.map(function(m) { return m || ''; });
     });
-    return { v: 5, c: compressed, m: memoData };
+    return { v: 5, e: 1, c: compressed, m: memoData, f: memoFolders };
   }
 
   // 圧縮データを展開
   function expandData(obj) {
-    var b = board();
-    var W = b.clientWidth, H = b.clientHeight;
-
-    // v5フォーマット（比率で位置保存）
-    if (obj.v === 5 && obj.c) {
-      var expanded = [];
-      for (var d = 0; d < 5; d++) {
-        var dayData = [];
-        for (var a = 0; a < 2; a++) {
-          var str = obj.c[d][a];
-          var base = makeSeats();
-          if (str) {
-            var parts = str.split('|');
-            parts.forEach(function(p, i) {
-              var seg = p.split(':');
-              var name = seg[0] || '';
-              var colorCode = seg[1] || '0';
-              var rx = seg[2] !== undefined ? parseInt(seg[2]) : null;
-              var ry = seg[3] !== undefined ? parseInt(seg[3]) : null;
-              var x = rx !== null ? clamp01(rx / 99) : null;
-              var y = ry !== null ? clamp01(ry / 99) : null;
-              if (i < base.length) {
-                base[i].name = name;
-                base[i].color = COLOR_LONG[colorCode] || 'default';
-                if (x !== null) base[i].x = x;
-                if (y !== null) base[i].y = y;
-              } else {
-                base.push({
-                  id: i + 1,
-                  x: x !== null ? x : 0.5,
-                  y: y !== null ? y : 0.5,
-                  name: name,
-                  color: COLOR_LONG[colorCode] || 'default'
-                });
-              }
-            });
-          }
-          dayData.push(base);
-        }
-        expanded.push(dayData);
-      }
-      return { seats: expanded, memos: obj.m || Array.from({length:5}, function() { return ['','']; }) };
+    if (obj.v !== 5 || !obj.c) return null;
+    var expanded = [];
+    for (var d = 0; d < 5; d++) {
+      var dayData = [];
+      for (var a = 0; a < 2; a++) dayData.push(seatsFromStr(obj.c[d][a], obj.e === 1));
+      expanded.push(dayData);
     }
-    return null;
+    return { seats: expanded, memos: obj.m || Array.from({length:5}, function() { return ['','']; }) };
   }
 
   // ========== 方法選択モーダル ==========
@@ -1294,8 +1253,8 @@
     document.getElementById('method-modal').style.display = 'block';
 
     if (dir === 'send') {
-      document.getElementById('method-modal-title').textContent = '📤 データを送る';
-      document.getElementById('method-modal-subtitle').textContent = '一括（全曜日）のデータ';
+      document.getElementById('method-modal-title').textContent = 'テキストで送る';
+      document.getElementById('method-modal-subtitle').textContent = '月〜金のAM・PMすべてを送ります';
       try {
         for (var d = 0; d < 5; d++) for (var a = 0; a < 2; a++) { if (!allSeats[d][a]) allSeats[d][a] = makeSeats(); }
         var encoded = btoa(unescape(encodeURIComponent(JSON.stringify(compressData()))));
@@ -1308,8 +1267,8 @@
         closeMethodModal();
       }
     } else {
-      document.getElementById('method-modal-title').textContent = '📥 データを受け取る';
-      document.getElementById('method-modal-subtitle').textContent = '受け取ったデータの内容を自動で判定します';
+      document.getElementById('method-modal-title').textContent = 'テキストで受け取る';
+      document.getElementById('method-modal-subtitle').textContent = '範囲は自動で判定します';
       document.getElementById('method-import-text').value = '';
       showMethodView('text-recv');
     }
@@ -1335,8 +1294,8 @@
     var ta = document.getElementById('method-export-text');
     ta.select();
     try { document.execCommand('copy'); } catch(e) {}
-    document.getElementById('method-copy-btn').textContent = '✅ コピーしました！';
-    setTimeout(function() { document.getElementById('method-copy-btn').textContent = '📋 コピーする'; }, 2000);
+    document.getElementById('method-copy-btn').textContent = 'コピーしました';
+    setTimeout(function() { document.getElementById('method-copy-btn').textContent = 'テキストをコピー'; }, 2000);
   });
 
   // テキストファイルで保存ボタン
@@ -1383,7 +1342,7 @@
   document.getElementById('method-download-link').addEventListener('click', function() {
     var link = document.getElementById('method-download-link');
     setTimeout(function() {
-      link.textContent = '✅ 開きました。長押しで保存・共有できます';
+      link.textContent = '開きました。長押しで保存・共有できます';
     }, 300);
   });
 
@@ -1407,21 +1366,32 @@
   });
 
   // 読み込むボタン（v5形式：全曜日一括 or 1日分）
-  function seatsFromStr(str) {
-    var b = board();
-    var W = b.clientWidth, H = b.clientHeight;
+  // 座席数は送られてきた数に合わせる（追加した席は残し、削除した席は復活させない）
+  function seatsFromStr(str, esc) {
     var base = makeSeats();
-    if (str) {
-      str.split('|').forEach(function(p, i) {
-        if (i >= base.length) return;
-        var seg = p.split(':');
-        base[i].name = seg[0] || '';
-        base[i].color = COLOR_LONG[seg[1] || '0'] || 'default';
-        if (seg[2]) base[i].x = clamp01(parseInt(seg[2]) / 99);
-        if (seg[3]) base[i].y = clamp01(parseInt(seg[3]) / 99);
-      });
-    }
-    return base;
+    if (!str) return base;
+    return str.split('|').map(function(p, i) {
+      var seg = p.split(':');
+      var def = base[i] || { x: 0.5, y: 0.5 };
+      return {
+        id: i + 1,
+        x: seg[2] ? clamp01(parseInt(seg[2]) / 99) : def.x,
+        y: seg[3] ? clamp01(parseInt(seg[3]) / 99) : def.y,
+        name: unescName(seg[0], esc),
+        color: COLOR_LONG[seg[1] || '0'] || 'default'
+      };
+    });
+  }
+
+  // 受け取ったフォルダを取り込む（同じフォルダは上書き、自分だけのフォルダは残す）
+  function mergeFolders(list) {
+    if (!Array.isArray(list)) return;
+    list.forEach(function(x) {
+      if (!x || !x.id) return;
+      var f = { id: String(x.id), name: String(x.name || 'フォルダ').slice(0, 20), text: String(x.text || '') };
+      var i = memoFolders.findIndex(function(m) { return m.id === f.id; });
+      if (i >= 0) memoFolders[i] = f; else memoFolders.push(f);
+    });
   }
 
   document.getElementById('method-import-do-btn').addEventListener('click', function() {
@@ -1436,25 +1406,29 @@
         if (!confirm('受け取ったデータを読み込みますか？\n現在のデータはすべて上書きされます。')) return;
         var result = expandData(decoded);
         if (!result) throw new Error();
-        pushUndo();
+        pushImportUndo();
         allSeats = result.seats;
         allMemos = normalizeMemos(result.memos);
+        mergeFolders(decoded.f);
       } else if (decoded.s !== undefined && decoded.day !== undefined) {
         // 1日分（曜日・AM/PM自動振り分け）
         var dayNames2 = ['月','火','水','木','金'];
         var toDay = decoded.day;
         var toAmPm = decoded.ampm !== undefined ? decoded.ampm : 0;
         if (!confirm(dayNames2[toDay] + (toAmPm === 0 ? 'AM' : 'PM') + ' のデータを読み込みますか？')) return;
-        pushUndo();
-        allSeats[toDay][toAmPm] = seatsFromStr(decoded.s);
+        pushImportUndo();
+        allSeats[toDay][toAmPm] = seatsFromStr(decoded.s, decoded.e === 1);
         if (decoded.m !== undefined) allMemos[toDay][toAmPm] = normMemo(decoded.m);
       } else throw new Error();
 
       render();
+      renderFolderBar();
       loadMemo();
+      updateMemoTitle();
+      scheduleMemoAutoSave();
       closeMethodModal();
       closeDrawer();
-      alert('データを読み込みました！');
+      alert('データを読み込みました');
     } catch(e) { alert('データが正しくありません。正しいデータを貼り付けてください。'); }
   });
 
@@ -1702,10 +1676,70 @@
     });
   });
 
+  // 座席の大きさ：60〜100%。端末に保存する
+  var SIZE_KEY = 'seat-planner-seatsize';
+  function applySeatSize(pct) {
+    pct = Math.max(60, Math.min(100, parseInt(pct) || 100));
+    SW = Math.round(48 * pct / 100);
+    SH = Math.round(40 * pct / 100);
+    document.documentElement.style.setProperty('--seat-w', SW + 'px');
+    document.documentElement.style.setProperty('--seat-h', SH + 'px');
+    document.getElementById('size-slider').value = pct;
+    document.getElementById('size-label').textContent = pct + '%';
+    return pct;
+  }
+  try { applySeatSize(localStorage.getItem(SIZE_KEY)); } catch(e) { applySeatSize(100); }
+  document.getElementById('size-slider').addEventListener('input', function() {
+    var pct = applySeatSize(this.value);
+    layoutSeats();
+    try { localStorage.setItem(SIZE_KEY, pct); } catch(e) {}
+  });
+
   // 起動
   loadData();
   render();
   updateAutoSaveBtn();
+  updateMemoAutoSaveBtn();
+
+  document.getElementById('fset-close').addEventListener('click', closeFolderSettings);
+  document.getElementById('fset-overlay').addEventListener('click', closeFolderSettings);
+  document.getElementById('fset-rename').addEventListener('click', function() { closeFolderSettings(); renameFolder(); });
+  document.getElementById('fset-delete').addEventListener('click', function() { closeFolderSettings(); deleteFolder(); });
+
+  document.getElementById('dlg-cancel').addEventListener('click', closeDlg);
+  document.getElementById('dlg-overlay').addEventListener('click', closeDlg);
+  document.getElementById('dlg-ok').addEventListener('click', function() {
+    const cb = _dlgOk;
+    closeDlg();
+    if (cb) cb();
+  });
+  document.getElementById('dlg-input').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('dlg-ok').click(); }
+  });
+
+  document.getElementById('memo-autosave-btn').addEventListener('click', function() {
+    memoAutoSaveOn = !memoAutoSaveOn;
+    try { localStorage.setItem(MEMO_AUTOSAVE_KEY, memoAutoSaveOn ? 'on' : 'off'); } catch(e) {}
+    updateMemoAutoSaveBtn();
+    clearTimeout(_memoAutoSaveTimer);
+    saveMemoState();
+    if (memoAutoSaveOn) writeMemos(); // ONにした時点の内容もすぐ保存
+    const t = document.getElementById('toast');
+    const orig = '保存しました';
+    t.textContent = memoAutoSaveOn ? 'メモの自動保存をONにしました' : 'メモの自動保存をOFFにしました（保存ボタンで手動保存）';
+    t.classList.add('show');
+    setTimeout(() => { t.classList.remove('show'); t.textContent = orig; }, 1800);
+  });
+
+  document.getElementById('memo-save-btn').addEventListener('click', function() {
+    saveMemoState();
+    clearTimeout(_memoAutoSaveTimer);
+    if (writeMemos()) {
+      const t = document.getElementById('toast');
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 1800);
+    } else { alert('保存できませんでした'); }
+  });
 
   document.getElementById('autosave-btn').addEventListener('click', function() {
     autoSaveOn = !autoSaveOn;
@@ -1714,8 +1748,8 @@
     clearTimeout(_autoSaveTimer);
     if (autoSaveOn) { saveMemoState(); scheduleAutoSave(); } // ONにした時点の状態もすぐ保存
     const t = document.getElementById('toast');
-    const orig = '💾 保存しました！';
-    t.textContent = autoSaveOn ? '自動保存をONにしました' : '自動保存をOFFにしました（💾で手動保存）';
+    const orig = '保存しました';
+    t.textContent = autoSaveOn ? '自動保存をONにしました' : '自動保存をOFFにしました（保存ボタンで保存）';
     t.classList.add('show');
     setTimeout(() => { t.classList.remove('show'); t.textContent = orig; }, 1800);
   });
@@ -1795,7 +1829,7 @@
     allSeats[currentDay][currentAmPm] = JSON.parse(JSON.stringify(allSeats[fromDay][fromAmPm]));
     render();
     closeDrawer();
-    alert('コピーしました！');
+    alert('コピーしました');
   });
 //
 </script>
