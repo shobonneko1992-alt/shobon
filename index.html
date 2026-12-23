@@ -180,6 +180,12 @@
   #memo-folder-chips { flex:1 1 100%; min-width:0; }
   #memo-folder-tools { flex:1 1 100%; flex-wrap:wrap; justify-content:flex-end; }
   #memo-folder-tools:empty { display:none; }
+  /* メモ画面：上にフリックで全画面、下にフリックで元の大きさ */
+  #memo-panel { transition:bottom .24s ease-out, height .24s ease-out; }
+  #memo-panel.full { height:100vh; height:100dvh; border-radius:0; }
+  #memo-panel::before { content:''; width:44px; height:4px; border-radius:2px; background:var(--line); margin:6px auto 0; flex-shrink:0; }
+  #memo-panel-header { touch-action:none; }
+  #memo-folder-bar, #memo-folder-chips { touch-action:pan-x; }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
 <!-- 🔑 パスワード（5桁）共有機能用：Firebase SDK（Realtime Database） -->
@@ -1135,7 +1141,7 @@
   }
   function closeMemo() {
     saveMemoState();
-    memoPanel.classList.remove('open');
+    memoPanel.classList.remove('open', 'full'); // 次に開く時は元の大きさ
     memoOverlay.classList.remove('show');
   }
 
@@ -1154,6 +1160,23 @@
       if (dy > 20) openMemo();
       swipeStartY = null;
     }
+  }, { passive: true });
+
+  // メモ画面の上の部分を上下にフリックして大きさを変える（本文は普通にスクロールできる）
+  let flickX = null, flickY = null;
+  memoPanel.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    const onText = e.target.id === 'memo-textarea';
+    flickX = onText ? null : t.clientX;
+    flickY = onText ? null : t.clientY;
+  }, { passive: true });
+  memoPanel.addEventListener('touchend', e => {
+    if (flickY === null) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - flickX, dy = t.clientY - flickY;
+    flickY = null;
+    if (Math.abs(dy) < 40 || Math.abs(dy) < Math.abs(dx)) return;
+    memoPanel.classList.toggle('full', dy < 0);
   }, { passive: true });
 
   // 保存・読込（座席・メモ）
