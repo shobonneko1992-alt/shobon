@@ -1162,7 +1162,7 @@
       updateAmPmColors();
       render();
       updateMemoTitle();
-      if (memoPanel.classList.contains('open')) loadMemo();
+      loadMemo(); // 閉じていても入れ替える（前のメモが次の保存で書き込まれないように）
     });
   });
 
@@ -1172,7 +1172,7 @@
       updateAmPmColors();
       render();
       updateMemoTitle();
-      if (memoPanel.classList.contains('open')) loadMemo();
+      loadMemo(); // 閉じていても入れ替える（前のメモが次の保存で書き込まれないように）
     });
   });
 
