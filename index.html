@@ -7,7 +7,7 @@
 
 <!-- PWA -->
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#eceef0">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="座席">
@@ -58,7 +58,7 @@
   #rgb-total { font-size:15px; font-weight:700; color:var(--ink); white-space:nowrap; margin-left:auto; }
 
   /* 床面と名札 */
-  #board { flex:1; position:relative; overflow:auto; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-m); }
+  #board { flex:1; position:relative; overflow:auto; background:var(--board-bg,#ffffff); border:1px solid var(--line); border-radius:var(--r-m); }
   .board-label { position:absolute; bottom:var(--s2); right:var(--s3); font-size:12px; font-weight:600; color:var(--sub); opacity:.6; pointer-events:none; }
   .seat { position:absolute; width:var(--seat-w,48px); height:var(--seat-h,40px); display:flex; align-items:center; justify-content:center; cursor:grab;
     user-select:none; -webkit-user-select:none; border-radius:var(--r-s);
@@ -170,6 +170,11 @@
   .sex-legend span { display:inline-flex; align-items:center; gap:3px; }
   .sex-legend i { width:12px; height:12px; border-radius:2px; border:1px solid rgba(0,0,0,.2); }
   .btn-group { width:100%; justify-content:flex-end; }
+  .bg-btn { flex:1; min-width:0; min-height:40px; border:1px solid var(--line); border-radius:var(--r-m); font-size:12px; font-weight:600; }
+  .bg-btn[aria-pressed="true"] { border:2px solid var(--ink); font-weight:700; }
+  #settings-panel { zoom:0.9; } /* メニュー全体を0.9倍 */
+  /* 画面全体を背景の色にそろえる */
+  html, body, .ampm-tabs, .tool-btn, #memo-handle { background:var(--board-bg,#ffffff); }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
 <!-- 🔑 パスワード（5桁）共有機能用：Firebase SDK（Realtime Database） -->
@@ -221,6 +226,14 @@
     <div class="row" style="margin-top:8px"><input type="range" id="size-slider" class="range" min="60" max="100" value="100" step="5"><span id="size-label" class="note">100%</span></div>
   </div>
   <div style="margin-top:12px">
+  <button type="button" class="settings-accordion-btn" onclick="toggleAccordion('acc-bg')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/></svg><span class="label">背景の色</span><span id="acc-bg-arrow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+  <div id="acc-bg" class="acc">
+    <div class="row">
+      <button type="button" class="bg-btn" data-bg="#fffdf5" style="background:#fffdf5">クリーム</button>
+      <button type="button" class="bg-btn" data-bg="#ffffff" style="background:#ffffff">白</button>
+      <button type="button" class="bg-btn" data-bg="#e6e1d8" style="background:#e6e1d8">薄い灰茶</button>
+    </div>
+  </div>
   <button type="button" class="settings-accordion-btn" onclick="toggleAccordion('acc-copy')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span class="label">座席をコピー</span><span id="acc-copy-arrow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
   <div id="acc-copy" class="acc"><p class="note">選んだコマの座席を、表示中のページに貼り付けます。</p><div class="row"><select id="copy-from" aria-label="コピー元"><option value="0-0">月曜 AM</option><option value="0-1">月曜 PM</option><option value="1-0">火曜 AM</option><option value="1-1">火曜 PM</option><option value="2-0">水曜 AM</option><option value="2-1">水曜 PM</option><option value="3-0">木曜 AM</option><option value="3-1">木曜 PM</option><option value="4-0">金曜 AM</option><option value="4-1">金曜 PM</option></select><button id="copy-btn" class="btn primary" style="flex-shrink:0">コピー</button></div></div>
 
@@ -1673,6 +1686,23 @@
       document.getElementById('method-import-do-btn').click();
     }).catch(function(err) {
       alert('受信エラー: ' + err.message);
+    });
+  });
+
+  // 背景の色：白が標準。端末に保存する
+  var BG_KEY = 'seat-planner-boardbg';
+  var bgBtns = Array.prototype.slice.call(document.querySelectorAll('.bg-btn'));
+  function applyBoardBg(color) {
+    if (!bgBtns.some(function(b) { return b.dataset.bg === color; })) color = '#ffffff';
+    document.documentElement.style.setProperty('--board-bg', color);
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', color);
+    bgBtns.forEach(function(b) { b.setAttribute('aria-pressed', String(b.dataset.bg === color)); });
+  }
+  try { applyBoardBg(localStorage.getItem(BG_KEY)); } catch(e) { applyBoardBg(); }
+  bgBtns.forEach(function(b) {
+    b.addEventListener('click', function() {
+      applyBoardBg(b.dataset.bg);
+      try { localStorage.setItem(BG_KEY, b.dataset.bg); } catch(e) {}
     });
   });
 
