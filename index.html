@@ -175,6 +175,11 @@
   #settings-panel { zoom:0.9; } /* メニュー全体を0.9倍 */
   /* 画面全体を背景の色にそろえる */
   html, body, .ampm-tabs, .tool-btn, #memo-handle { background:var(--board-bg,#ffffff); }
+  /* フォルダ名の行と、編集・コピー・貼り付けの行を分ける */
+  :has(> #memo-folder-tools) { flex-wrap:wrap; }
+  #memo-folder-chips { flex:1 1 100%; min-width:0; }
+  #memo-folder-tools { flex:1 1 100%; flex-wrap:wrap; justify-content:flex-end; }
+  #memo-folder-tools:empty { display:none; }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
 <!-- 🔑 パスワード（5桁）共有機能用：Firebase SDK（Realtime Database） -->
@@ -244,7 +249,7 @@
   <div id="acc-transfer" class="acc"><div class="row"><button class="btn primary grow" onclick="openMethodModal('send')">送る</button><button class="btn grow" onclick="openMethodModal('recv')">受け取る</button></div></div>
 
   <button type="button" class="settings-accordion-btn" onclick="toggleAccordion('acc-codeshare')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3"/></svg><span class="label">パスワードで共有</span><span id="acc-codeshare-arrow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
-  <div id="acc-codeshare" class="acc"><label class="field" for="codeshare-scope">送る範囲</label><select id="codeshare-scope"><option value="day">表示中のページだけ</option><option value="all">月〜金のAM・PMすべて・フォルダのメモも含む</option></select>
+  <div id="acc-codeshare" class="acc"><label class="field" for="codeshare-scope">送る範囲</label><select id="codeshare-scope"><option value="day">表示中のページだけ</option><option value="all">月〜金のAM・PMすべて・全曜日のフォルダも含む</option></select>
     <label class="field" for="codeshare-mode">送るパスワード</label><select id="codeshare-mode"><option value="new">新しく発行する</option></select>
     <div class="row"><button id="send-code-btn" class="btn primary grow">送る</button><button id="recv-code-btn" class="btn grow">受け取る</button></div>
     <p class="note">5桁のパスワードを相手に伝えると、データを受け取れます。ネット接続が必要で、パスワードは1時間で無効になります。</p>
@@ -478,6 +483,9 @@
   let dragging = null;
   let dragOffX = 0, dragOffY = 0;
   let dragMoved = false;
+  let dragStartX = 0, dragStartY = 0;
+  const DRAG_SLOP = 6; // この距離(px)までの指のぶれはタップとみなす
+  function movedEnough(p) { return dragMoved || Math.hypot(p.clientX - dragStartX, p.clientY - dragStartY) > DRAG_SLOP; }
 
   // ===== 自動保存（座席・メモ）のON/OFF =====
   const AUTOSAVE_KEY = 'seat-planner-autosave';
@@ -505,7 +513,10 @@
   try { memoAutoSaveOn = localStorage.getItem(MEMO_AUTOSAVE_KEY) !== 'off'; } catch(e) {}
   let _memoAutoSaveTimer = null;
   const FOLDER_KEY = 'seat-planner-memo-folders-v1';
-  let memoFolders = [];        // [{ id, name, text }]
+  let memoFolders = [];        // [{ id, name, text, day, ampm }] フォルダは作った曜日・AM/PMだけに表示する
+  // 曜日の情報がない以前のフォルダは、月曜AMに入れる
+  function folderSlot(x) { return { day: x.day >= 0 && x.day < 5 ? Math.floor(x.day) : 0, ampm: x.ampm === 1 ? 1 : 0 }; }
+  function inSlot(f) { return f.day === currentDay && f.ampm === currentAmPm; }
   let currentFolder = 'day';   // 'day' = 曜日別メモ、それ以外はフォルダid
 
   function writeMemos() {
@@ -767,6 +778,7 @@
     dragSnap = snapshot();
     const el = e.currentTarget;
     const rect = el.getBoundingClientRect();
+    dragStartX = e.clientX; dragStartY = e.clientY;
     dragOffX = e.clientX - rect.left;
     dragOffY = e.clientY - rect.top;
     dragging = parseInt(el.dataset.id);
@@ -774,7 +786,7 @@
   }
 
   document.addEventListener('mousemove', e => {
-    if (!dragging) return;
+    if (!dragging || !movedEnough(e)) return;
     dragMoved = true;
     moveSeatTo(e.clientX, e.clientY);
   });
@@ -826,6 +838,7 @@
     const el = e.currentTarget;
     const touch = e.touches[0];
     const rect = el.getBoundingClientRect();
+    dragStartX = touch.clientX; dragStartY = touch.clientY;
     dragOffX = touch.clientX - rect.left;
     dragOffY = touch.clientY - rect.top;
     dragging = parseInt(el.dataset.id);
@@ -835,19 +848,22 @@
   document.addEventListener('touchmove', e => {
     if (!dragging) return;
     e.preventDefault();
-    dragMoved = true;
     const touch = e.touches[0];
+    if (!movedEnough(touch)) return;
+    dragMoved = true;
     moveSeatTo(touch.clientX, touch.clientY);
   }, { passive: false });
 
-  document.addEventListener('touchend', () => {
+  function endTouchDrag() {
     if (!dragging) return;
     const el = getSeatEl(dragging);
     if (el) el.classList.remove('dragging');
     dragging = null;
     if (dragMoved) { if (dragSnap) pushSnapshot(dragSnap); scheduleAutoSave(); }
     dragSnap = null;
-  });
+  }
+  document.addEventListener('touchend', endTouchDrag);
+  document.addEventListener('touchcancel', endTouchDrag);
 
   function onTouchEnd(e) {
     if (dragMoved) return;
@@ -873,6 +889,13 @@
   let allMemos = normalizeMemos(null);
 
   function loadMemo() {
+    // 別の曜日・AM/PMのフォルダを開いたままにしない
+    if (currentFolder !== 'day' && !memoFolders.some(x => x.id === currentFolder && inSlot(x))) {
+      currentFolder = 'day';
+      memoCollapsed = false;
+      updateMemoTitle();
+    }
+    renderFolderBar();
     const ta = document.getElementById('memo-textarea');
     if (currentFolder === 'day') {
       ta.value = allMemos[currentDay][currentAmPm] || '';
@@ -915,13 +938,16 @@
     // 選択中のフォルダをもう一度押すと、メモ欄を閉じる／開く（矢印が下＝開いている、右＝閉じている）
     const state = id => currentFolder === id ? (memoCollapsed ? 'closed' : 'open') : '';
     mk(chips, 'メイン', currentFolder === 'day', () => selectFolder('day'), state('day'));
-    memoFolders.forEach(f => mk(chips, f.name, currentFolder === f.id, () => selectFolder(f.id), state(f.id)));
+    memoFolders.filter(inSlot).forEach(f => mk(chips, f.name, currentFolder === f.id, () => selectFolder(f.id), state(f.id)));
     const ta = document.getElementById('memo-textarea');
     if (ta) ta.style.display = memoCollapsed ? 'none' : '';
     mk(chips, 'フォルダを追加', false, addFolder, 'add');
     if (currentFolder !== 'day') {
       mk(tools, '編集', false, openFolderSettings);
+      mk(tools, 'コピー', false, copyFolder);
     }
+    const clip = readFolderClip();
+    if (clip) mk(tools, '貼り付け「' + clip.name + '」', false, pasteFolder);
     const active = chips.querySelector('.active');
     if (active && active.scrollIntoView) { try { active.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch(e) {} }
   }
@@ -947,7 +973,7 @@
       const name = (v || '').trim();
       if (!name) return;
       const id = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-      memoFolders.push({ id: id, name: name.slice(0, 20), text: '' });
+      memoFolders.push({ id: id, name: name.slice(0, 20), text: '', day: currentDay, ampm: currentAmPm });
       currentFolder = id;
       memoCollapsed = false;
       renderFolderBar();
@@ -955,6 +981,39 @@
       updateMemoTitle();
       scheduleMemoAutoSave();
     });
+  }
+
+  // フォルダのコピー・貼り付け（名前と中身）。端末に保存するので開き直しても貼り付けられる
+  const CLIP_KEY = 'seat-planner-folder-clip';
+  let folderClip = null;
+  try {
+    const c = JSON.parse(localStorage.getItem(CLIP_KEY));
+    if (c && c.name) folderClip = { name: String(c.name), text: String(c.text || '') };
+  } catch(e) {}
+  function readFolderClip() { return folderClip; }
+  function copyFolder() {
+    saveMemoState();
+    const f = memoFolders.find(x => x.id === currentFolder);
+    if (!f) return;
+    folderClip = { name: f.name, text: f.text };
+    try { localStorage.setItem(CLIP_KEY, JSON.stringify(folderClip)); } catch(e) {}
+    renderFolderBar();
+  }
+  function pasteFolder() {
+    if (!folderClip) return;
+    saveMemoState();
+    // 同じ名前があれば番号を付ける（上書きはしない）
+    const names = memoFolders.filter(inSlot).map(x => x.name);
+    let name = folderClip.name;
+    for (let n = 2; names.includes(name); n++) name = folderClip.name.slice(0, 16) + '（' + n + '）';
+    const id = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    memoFolders.push({ id: id, name: name, text: folderClip.text, day: currentDay, ampm: currentAmPm });
+    currentFolder = id;
+    memoCollapsed = false;
+    renderFolderBar();
+    loadMemo();
+    updateMemoTitle();
+    scheduleMemoAutoSave();
   }
 
   function renameFolder() {
@@ -1146,7 +1205,7 @@
       if (rawF) {
         const f = JSON.parse(rawF);
         if (Array.isArray(f)) {
-          memoFolders = f.filter(x => x && x.id).map(x => ({ id: String(x.id), name: String(x.name || 'フォルダ'), text: String(x.text || '') }));
+          memoFolders = f.filter(x => x && x.id).map(x => ({ id: String(x.id), name: String(x.name || 'フォルダ'), text: String(x.text || ''), ...folderSlot(x) }));
         }
       }
     } catch(e) {}
@@ -1197,7 +1256,7 @@
       var ry = Math.round(clamp01(s.y) * 99);
       return escName(s.name) + ':' + c + ':' + rx + ':' + ry;
     });
-    return JSON.stringify({ v: 5, e: 1, day: d, ampm: a, s: parts.join('|'), m: allMemos[d][a] || '' });
+    return JSON.stringify({ v: 5, e: 1, day: d, ampm: a, s: parts.join('|'), m: allMemos[d][a] || '', f: memoFolders.filter(function(x) { return x.day === d && x.ampm === a; }) });
   }
 
   // 受け取ったテキスト（JSON または Base64）をデコード
@@ -1401,7 +1460,7 @@
     if (!Array.isArray(list)) return;
     list.forEach(function(x) {
       if (!x || !x.id) return;
-      var f = { id: String(x.id), name: String(x.name || 'フォルダ').slice(0, 20), text: String(x.text || '') };
+      var f = { id: String(x.id), name: String(x.name || 'フォルダ').slice(0, 20), text: String(x.text || ''), ...folderSlot(x) };
       var i = memoFolders.findIndex(function(m) { return m.id === f.id; });
       if (i >= 0) memoFolders[i] = f; else memoFolders.push(f);
     });
@@ -1432,6 +1491,7 @@
         pushImportUndo();
         allSeats[toDay][toAmPm] = seatsFromStr(decoded.s, decoded.e === 1);
         if (decoded.m !== undefined) allMemos[toDay][toAmPm] = normMemo(decoded.m);
+        mergeFolders(decoded.f);
       } else throw new Error();
 
       render();
