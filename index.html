@@ -92,7 +92,7 @@
   .memo-chip.open::after, .memo-chip.closed::after { content:""; display:inline-block; width:5px; height:5px; margin-left:var(--s2); border:solid currentColor; border-width:0 1.5px 1.5px 0; vertical-align:2px; transform:rotate(45deg); }
   .memo-chip.closed::after { transform:rotate(-45deg); }
   .memo-chip.add { border-style:dashed; }
-  #memo-textarea { flex:1; margin:0 var(--s3) var(--s3); padding:var(--s3); border:1px solid var(--line); border-radius:var(--r-m); font-size:16px; line-height:1.7; resize:none; touch-action:auto; }
+  #memo-textarea { overscroll-behavior:contain; flex:1; margin:0 var(--s3) var(--s3); padding:var(--s3); border:1px solid var(--line); border-radius:var(--r-m); font-size:16px; line-height:1.7; resize:none; touch-action:auto; }
   #memo-overlay { display:none; position:fixed; inset:0; background:rgba(20,28,34,.35); z-index:998; }
   #memo-overlay.show { display:block; }
 
@@ -183,7 +183,8 @@
   /* メモ画面：上にフリックで全画面、下にフリックで元の大きさ */
   #memo-panel { transition:bottom .24s ease-out, height .24s ease-out; }
   #memo-panel.full { height:100vh; height:100dvh; border-radius:0; }
-  #memo-panel::before { content:''; width:44px; height:4px; border-radius:2px; background:var(--line); margin:6px auto 0; flex-shrink:0; }
+  #memo-grip { display:block; width:100%; height:32px; flex-shrink:0; border:0; background:transparent; padding:0; touch-action:none; cursor:pointer; }
+  #memo-grip::before { content:''; display:block; width:64px; height:5px; border-radius:3px; background:#9aa4ab; margin:0 auto; }
   #memo-panel-header { touch-action:none; }
   #memo-folder-bar, #memo-folder-chips { touch-action:pan-x; }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
@@ -316,6 +317,7 @@
 <div id="memo-handle" role="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg><span>メモ</span></div>
 
 <div id="memo-panel">
+  <button type="button" id="memo-grip" aria-label="メモ画面の大きさを切り替える"></button>
   <div id="memo-panel-header">
     <span id="memo-panel-title">メモ</span>
     <button type="button" id="memo-close" class="icon-close" aria-label="閉じる"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -1163,21 +1165,34 @@
   }, { passive: true });
 
   // メモ画面の上の部分を上下にフリックして大きさを変える（本文は普通にスクロールできる）
-  let flickX = null, flickY = null;
+  // 入力欄では、長い文章のスクロールを優先し、一番上／一番下まで来ている時だけ大きさを変える
+  let flickX = null, flickY = null, flickStart = null;
   memoPanel.addEventListener('touchstart', e => {
     const t = e.touches[0];
-    const onText = e.target.id === 'memo-textarea';
-    flickX = onText ? null : t.clientX;
-    flickY = onText ? null : t.clientY;
+    flickX = t.clientX;
+    flickY = t.clientY;
+    const ta = e.target.id === 'memo-textarea' ? e.target : null;
+    flickStart = ta && {
+      time: Date.now(),
+      atTop: ta.scrollTop <= 1,
+      atBottom: ta.scrollTop + ta.clientHeight >= ta.scrollHeight - 1
+    };
   }, { passive: true });
   memoPanel.addEventListener('touchend', e => {
     if (flickY === null) return;
     const t = e.changedTouches[0];
     const dx = t.clientX - flickX, dy = t.clientY - flickY;
     flickY = null;
-    if (Math.abs(dy) < 40 || Math.abs(dy) < Math.abs(dx)) return;
+    if (Math.abs(dy) < (flickStart ? 30 : 20) || Math.abs(dy) < Math.abs(dx)) return;
+    if (flickStart) {
+      if (Date.now() - flickStart.time > 600) return; // 長押しして文字を選ぶ操作は除く
+      if (dy < 0 ? !flickStart.atBottom : !flickStart.atTop) return;
+    }
     memoPanel.classList.toggle('full', dy < 0);
   }, { passive: true });
+
+  // 上の線のあたりをタップするたびに、全画面と元の大きさを切り替える
+  document.getElementById('memo-grip').addEventListener('click', () => memoPanel.classList.toggle('full'));
 
   // 保存・読込（座席・メモ）
   function saveData() {
